@@ -311,6 +311,10 @@ Un lecteur conforme applique, dans cet ordre :
    rejeter l'archive. Message d'usage : *« Ce fichier ne semble pas être un
    fichier Clio valide. »*
 2. **Ne pas regarder l'extension.** `.clio` et `.clio.zip` sont équivalents.
+   **Comparer `format`** à la version que le lecteur sait réécrire : si elle est
+   plus récente (comparaison numérique `majeur.mineur`), ouvrir l'archive mais
+   **avertir** que la réenregistrer peut perdre des données. Un `format`
+   absent ou illisible n'est pas « plus récent ».
 3. **Lire `book.json`** pour les métadonnées, les personnages et les lieux.
 4. **Lire les chapitres par tri alphabétique** des noms `chapters/ch-*.json`.
    C'est ce tri, et non un index, qui fixe l'ordre du livre — d'où la

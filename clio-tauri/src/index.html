@@ -3276,7 +3276,7 @@ const APP_CONFIG = {
   github:      "",
   technologie: "HTML · CSS · JavaScript",
   langue:      "Français",
-  build:       "2026-10-05-tauri"
+  build:       "2026-12-03-tauri"
 };
 /* Chargement d'AppInfo.json, une fois, au démarrage. Même chemin relatif sur
    le web (servi depuis src/, mis en cache par le service worker) et sous Tauri
@@ -5992,11 +5992,34 @@ async function setFileHandle(bookId, handle) {
 }
 
 /* ── Sérialiser un livre → Blob .clio ── */
+/* Version du format que cette version de Clio sait lire ET réécrire sans perte
+   (FORMAT-CLIO §14). Un fichier d'un format plus récent s'ouvre (la norme
+   impose d'ignorer l'inconnu), mais le réenregistrer peut perdre ce que cette
+   version ne connaît pas : l'auteur en est averti à l'ouverture. */
+const FORMAT_CLIO = '2.0';
+/* Vrai si `f` (« majeur.mineur ») est plus récent que FORMAT_CLIO. Une valeur
+   absente ou illisible n'est pas « plus récente » : les vieux fichiers
+   n'avaient pas toujours ce champ. */
+function formatPlusRecent(f) {
+  const m = /^(\d+)\.(\d+)$/.exec(String(f ?? '').trim());
+  if (!m) return false;
+  const [, maj, min] = m.map(Number);
+  const [cMaj, cMin] = FORMAT_CLIO.split('.').map(Number);
+  return maj > cMaj || (maj === cMaj && min > cMin);
+}
+/* showAlert écrit en textContent : rien à échapper ici. */
+function avertirFormatRecent(format, titre) {
+  if (typeof showAlert !== 'function') return;
+  showAlert({ icon:'⚠', title:'Fichier d\u2019une version plus récente',
+    msg:`« ${String(titre || 'Ce livre').slice(0, 200)} » a été écrit au format ${format}, plus récent que celui que connaît cette version de Clio (${FORMAT_CLIO}). `
+      + `Le texte s'affiche normalement, mais l'enregistrer depuis cette version peut perdre des données ajoutées par la version plus récente. `
+      + `Mettez Clio à jour avant de modifier ce livre.` });
+}
 async function bookToClioBlob(book) {
   const zip = new JSZip();
   zip.file('manifest.json', JSON.stringify({
     app: 'Clio', version: APP_CONFIG.version,
-    format: '2.0',
+    format: FORMAT_CLIO,
     created: book.createdAt, saved: new Date().toISOString()
   }, null, 2));
 
@@ -6172,6 +6195,7 @@ async function clioToBook(blob) {
   if (manifest.app !== 'Clio') throw new Error('Ce fichier ne semble pas être un fichier Clio valide.');
 
   const bookMeta = JSON.parse(await zip.file('book.json').async('string'));
+  if (formatPlusRecent(manifest.format)) avertirFormatRecent(manifest.format, bookMeta && bookMeta.title);
   const chapFiles = Object.keys(zip.files)
     .filter(f => f.startsWith('chapters/ch-') && f.endsWith('.json')).sort();
 

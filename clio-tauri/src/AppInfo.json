@@ -1,6 +1,6 @@
 {
   "appName": "Clio",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "company": "EuropaSoft",
   "developer": "Yoann CRAMATTE",
   "website": "https://www.europasoft.eu",
@@ -8,6 +8,13 @@
   "copyright": "© 2026 EuropaSoft — Tous droits réservés",
   "description": "Clio est un environnement d'écriture conçu pour les auteurs qui pensent par fragments — scènes, idées, dialogues — avant de les assembler en œuvre. Chaque chapitre est un espace de travail vivant, réorganisable à volonté.",
   "changelog": [
+    {
+      "version": "1.0.5",
+      "date": "2026-12-03",
+      "changes": [
+        "Ouvrir un fichier .clio écrit par une version plus récente de Clio affiche désormais un avertissement : le texte s'affiche, mais l'enregistrer depuis une version plus ancienne peut perdre des données"
+      ]
+    },
     {
       "version": "1.0.4",
       "date": "2026-10-05",
