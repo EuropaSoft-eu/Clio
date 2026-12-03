@@ -1,19 +1,24 @@
 # État du projet — mis à jour le 2026-12-03
 
 ## Architecture constatée
-- Application : **Tauri 2** (`clio-tauri/src-tauri`, Rust) + front JS vanilla monofichier `clio-tauri/src/index.html` (~9 400 lignes).
-- Cibles : bureau, Android (Google Play), PWA (GitHub Pages).
-- Version appli : 1.0.4 (`Cargo.toml`). Format `.clio` : 2.0 (`FORMAT-CLIO.md`).
-- État vivant des livres : IndexedDB `clio-livres` (repli localStorage). `.clio` écrit si livre lié (`autoSaveClioIfLinked`, l. ~6345) ou à l'export.
-- Variable globale : `books[]`, `currentBookIdx`, `currentChapIdx` (l. ~3316). `uid()` l. ~3324.
-- Snapshots : IndexedDB `clio-fs`/`snapshots`, 10 par livre, pris à l'ouverture (l. ~8505).
-- **Pas d'annulation (Ctrl+Z) dans Clio.**
-- Plugins Tauri : opener, dialog, fs. Aucun serveur réseau côté Rust.
+- **Tauri 2** (`clio-tauri/src-tauri`) + front JS vanilla monofichier `clio-tauri/src/index.html` (~9 450 lignes).
+- Cibles : bureau, Android (Google Play), PWA (GitHub Pages). Version 1.0.4. Format `.clio` 2.0.
+- État vivant : IndexedDB `clio-livres` (repli localStorage), sérialisé d'un bloc (`saveBooks`, l. ~3506).
+- **Sous Tauri, le `.clio` n'est jamais réécrit automatiquement** (`autoSaveClioIfLinked` exige `HAS_FSAPI`, l. 5914/6349).
+- Globales : `books[]`, `currentBookIdx` (index, pas id), `currentChapIdx` (l. 3316). `uid()` l. 3324.
+- Snapshots : IndexedDB `clio-fs`/`snapshots`, 10/livre, à l'ouverture, via aller-retour `.clio` (l. 8505-8565).
+- Pas d'annulation. Saisie : `b.text = this.value` à chaque frappe (l. 4896).
+- Personnages et lieux sans `id`. Manifeste `format` figé à "2.0" (l. 5999), non contrôlé en lecture.
+- Lecture/écriture `.clio` : `bookToClioBlob` (~5994), `clioToBook` (~6171), `assainirLivreImporte` (~6096).
+- Rust : `lib.rs` = 3 plugins (opener, dialog, fs), aucun serveur.
 
-## Chantier en cours : connecteur IA (MCP)
-- Cahier des charges : `docs/connecteur-mcp/CAHIER-DES-CHARGES.md` (v0.1, à valider).
-- Aucun code écrit.
+## Chantier : connecteur IA (MCP)
+- Cahier des charges **v0.2** : `docs/connecteur-mcp/CAHIER-DES-CHARGES.md` (intègre revue critique + vérif web).
+- Aucun code écrit. Décisions §12 en attente de validation.
 
 ## Points de vigilance
-- WebSocket localhost joignable par les pages web : jeton + refus de `Origin` obligatoires.
-- Extension format 2.1 : un Clio 2.0 qui réenregistre perd `ai/memoire.json`.
+- Sécurité pont : `127.0.0.1:0`, authentification mutuelle HMAC, `Host` strict, refus `Origin`, interrupteur off = pas d'écoute, exclu d'Android à la compilation.
+- Annulation conditionnée à l'empreinte de l'état après (ne jamais écraser une retouche de l'auteur).
+- Rendu ciblé obligatoire (sinon la frappe suivante écrase l'écriture IA).
+- Mémoire IA dans `book.aiMemoire` (sinon perdue par les snapshots).
+- Clients : Le Chat et ChatGPT = MCP distant seulement → incompatibles avec l'architecture locale.

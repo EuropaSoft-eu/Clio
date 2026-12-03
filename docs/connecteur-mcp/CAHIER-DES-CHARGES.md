@@ -1,84 +1,137 @@
 # Clio — Connecteur IA (MCP) — Cahier des charges
 
-**Version 0.1** · 2026-12-03 · Statut : à valider avant développement
+**Version 0.2** · 2026-12-03 · Statut : à valider avant développement
 
-Source : récapitulatif « Clio – Connecteur IA (MCP) », confronté au code de Clio 1.0.4
-(`clio-tauri/`) et à la norme `FORMAT-CLIO.md` (format 2.0).
+Sources : récapitulatif « Clio – Connecteur IA (MCP) » ; code de Clio 1.0.4 (`clio-tauri/`) ;
+norme `FORMAT-CLIO.md` (2.0) ; revue critique du code (v0.1 → v0.2) ; vérification web au 2026-12-03 (§13).
+
+Légende : **[F]** fait vérifié dans le code ou une source lue · **[H]** hypothèse à confirmer.
 
 ---
 
-## 0. Corrections apportées au récapitulatif (vérifiées dans le code)
+## 0. Constats sur l'existant
 
-| Point du récapitulatif | Constat dans le dépôt | Conséquence |
+| Sujet | Constat | Preuve |
 |---|---|---|
-| « Electron ou Tauri, à vérifier » | `clio-tauri/src-tauri/Cargo.toml` : **Tauri 2**, front en JS vanilla (`src/index.html`, ~9 400 lignes) | Tranché : **Tauri 2** |
-| « Clio expose un WebSocket » | Une page web (webview) **ne peut pas écouter un port** | Le serveur WebSocket doit vivre **côté Rust** (`lib.rs`) et relayer vers la webview |
-| « mise à jour … du fichier .clio » | L'état vivant est dans **IndexedDB** (`clio-livres`). Le `.clio` n'est écrit que si le livre est lié (`autoSaveClioIfLinked`) ou à l'export | Le connecteur modifie l'**état en mémoire** ; le `.clio` suit le mécanisme existant |
-| « historique avec annulation » présenté comme garde-fou | **Aucune annulation n'existe** (pas de Ctrl+Z). Seuls existent 10 snapshots/livre, pris **à l'ouverture** du livre | Le journal d'annulation est un **développement à part entière**, prérequis bloquant |
-| « notes humaines existantes » | Existent : `chapter.notes`, `scene.note`, `block.note`, `entity.note` | Les notes IA sont une **extension de format** (2.1) |
-| Clio = application de bureau | Clio tourne aussi en **PWA** et sur **Android** | Le connecteur est **bureau uniquement** (Windows, macOS, Linux). Le code doit être désactivé ailleurs |
-
----
+| Socle | **Tauri 2**, front JS vanilla monofichier (~9 450 lignes) | [F] `Cargo.toml`, `src/index.html` |
+| Cibles | Bureau, Android, PWA | [F] |
+| Canal réseau | Aucun. `lib.rs` : 3 plugins, ni `setup` ni commande | [F] `lib.rs` |
+| Webview | Ne peut pas écouter un port → serveur WebSocket **côté Rust** | [F] |
+| État vivant | IndexedDB `clio-livres` (repli localStorage), toute la bibliothèque sérialisée d'un bloc | [F] index.html ~3368-3506 |
+| `.clio` sous Tauri | **Jamais réécrit automatiquement** : `autoSaveClioIfLinked` sort si `!HAS_FSAPI` ; sous Tauri, enregistrement = export ponctuel (`clioStatus='downloaded'`) | [F] l. 5914, 6268-6279, 6349 |
+| Annulation | **Aucune** (pas de Ctrl+Z). 10 snapshots/livre, pris à l'ouverture, FIFO | [F] l. 3802, 8505-8565 |
+| Notes humaines | `chapter.notes`, `scene.note`, `block.note`, `entity.note` | [F] norme §7 |
+| Identifiants | Chapitres, scènes, blocs, images : `id` (`uid()`). **Personnages et lieux : pas d'id** | [F] l. 3324, norme §7.6 |
+| Champs inconnus | Conservés par IndexedDB, l'écriture et la lecture `.clio` (non testé, lu dans le code). **Fichiers d'archive inconnus perdus** | [F] l. 3506, 6003-6012, 6171-6211 |
+| Version de format | Écrite en dur `"2.0"`, jamais contrôlée à la lecture | [F] l. 5999, 6171 |
+| Saisie | Le texte est recopié **depuis le champ** à chaque frappe (`b.text = this.value`) ; les re-rendus détruisent le champ actif | [F] l. 4896, 4501, 4922 |
+| Livre « ouvert » | `currentBookIdx` est un index, jamais remis à -1, décalé par import (`unshift`) | [F] l. 3316, 3811, 6532 |
 
 ## 1. Objectif
 
-Écrire un livre en dialoguant avec une IA ; chaque décision validée dans la conversation
-est envoyée à Clio, qui l'applique et l'affiche immédiatement.
+Écrire un livre en dialoguant avec une IA ; chaque décision validée dans la conversation est
+envoyée à Clio, qui l'applique et l'affiche immédiatement. **Pas de validation côté Clio,
+mais tout est annulable.**
 
 ## 2. Architecture
 
 ```
-IA (Claude Desktop / Claude Code / autre client MCP)
-   │  stdio (JSON-RPC MCP)
+Client MCP (Claude Desktop, LM Studio, Claude Code, …)
+   │ stdio, JSON-RPC MCP (une ligne = un message ; journaux sur stderr)
    ▼
-clio-mcp  (serveur MCP local, processus séparé)
-   │  WebSocket ws://127.0.0.1:<port>  + jeton
+clio-mcp  ─ lit app_data_dir/ia-pont.json (port, pid, démarrage)
+   │ WebSocket ws://127.0.0.1:<port choisi par l'OS>, authentification mutuelle
    ▼
-Clio — cœur Rust (Tauri)  ── événement Tauri ──►  webview (index.html)
-                          ◄── invoke (réponse) ──     applique sur books[], journalise,
-                                                       re-rend, sauvegarde IndexedDB
-                                                       (+ .clio si lié)
+Clio — cœur Rust (tokio + tokio-tungstenite, lancé dans setup())
+   │ Channel Tauri (Rust → JS)          ▲ invoke('ia_reponse', {id, …})
+   ▼                                    │
+Module JS ia-pont : file d'attente série → applique sur books[] → journal → rendu ciblé
+                    → saveBooks() (IndexedDB)
 ```
 
 ### 2.1 Composants
 
-| Composant | Langage | Rôle |
+| Composant | Choix | Note |
 |---|---|---|
-| `clio-mcp` | Node.js + TypeScript, SDK MCP officiel | Expose les outils MCP, valide les paramètres, transmet à Clio, renvoie la réponse |
-| Pont Rust | Rust (`tokio-tungstenite`) dans `src-tauri` | Ouvre le WebSocket sur `127.0.0.1` uniquement, authentifie, relaie vers la webview |
-| Module `ia-pont` | JS dans `index.html` | Seul endroit qui modifie le livre sur ordre de l'IA. Applique, journalise, rend la main |
+| `clio-mcp` | Node.js + TypeScript, `@modelcontextprotocol/server` (ligne v2) | [F] Claude Desktop embarque Node pour les `.mcpb`. Autres clients : Node requis sur la machine. Alternative : binaire Rust (`rmcp`) livré avec Clio — [H] maturité non vérifiée |
+| Pont Rust | `tokio::net::TcpListener` + `tokio_tungstenite::accept_hdr_async` | [F] aucun plugin Tauri de serveur WebSocket ; `tauri-plugin-websocket` est client seulement |
+| Relais vers la webview | `tauri::ipc::Channel` ouvert par la webview | [F] la doc Tauri déconseille les événements pour ce type d'échange |
+| Module `ia-pont` | JS dans `index.html` | Seul point d'entrée des écritures IA |
 
-Choix de Node pour `clio-mcp` : format `.mcpb` natif pour Claude Desktop, SDK MCP de référence.
-Alternative à étudier : intégrer `clio-mcp` dans le binaire Rust (un seul exécutable, mais SDK MCP Rust moins mûr).
+### 2.2 Relais Rust ↔ webview (spécification)
 
-### 2.2 Clio fermé
+1. La webview appelle `ia_attacher(channel)` **après** `LIVRES_PRETS` : c'est le signal « prêt ».
+   Avant ce signal, toute requête reçoit `CLIO_PAS_PRET`.
+2. Chaque requête porte un `id` ; Rust tient `Mutex<HashMap<id, oneshot::Sender>>`.
+3. Réponse par `invoke('ia_reponse', {id, …})` ; délai `tokio::time::timeout` de 10 s → `DELAI`,
+   entrée nettoyée, réponse tardive ignorée.
+4. Côté JS, requêtes traitées **une par une** (file d'attente) : deux écritures ne se croisent jamais.
+5. Fenêtre unique `main` ; `tauri-plugin-single-instance` pour interdire deux Clio simultanés
+   (sinon deux instances réécrivent la même IndexedDB et se disputent le port).
 
-Si Clio n'est pas lancé, chaque outil renvoie une erreur explicite :
-« Clio n'est pas ouvert. Lancez Clio puis réessayez. » Pas d'écriture directe dans le `.clio`
-en mode hors ligne (risque de conflit avec IndexedDB, qui fait foi).
+### 2.3 Livre ouvert
 
-## 3. Sécurité — exigences bloquantes
+« Ouvert » = page atelier active **et** `books[currentBookIdx].id === bookId`. Toujours comparer
+les `id`, jamais l'index. `clio_etat` renvoie la vue courante (bibliothèque, atelier, lecture).
 
-Un WebSocket sur `localhost` est **joignable par n'importe quelle page web** ouverte dans un
-navigateur de la machine. Sans protection, un site malveillant pourrait réécrire un livre.
+### 2.4 Le `.clio`
 
-1. Écoute **exclusivement** sur `127.0.0.1` (jamais `0.0.0.0`).
-2. **Jeton** aléatoire (256 bits) généré à chaque lancement de Clio, écrit dans le dossier de
-   données de l'application (`app_data_dir/ia-pont.json` : port + jeton), droits fichier 600.
-   `clio-mcp` le lit ; toute connexion sans jeton valide est fermée.
-3. Refus de tout en-tête `Origin` présent (un client MCP n'en envoie pas ; un navigateur, si).
-4. Une seule connexion à la fois (pas d'IA concurrentes sur un même livre).
-5. Interrupteur dans les réglages : « Autoriser une IA à modifier mes livres » — **désactivé par défaut**.
-6. Livre `locked: true` → toute écriture refusée (règle déjà posée par la norme §7.1).
-7. Tout texte reçu de l'IA est traité comme texte (norme §12) ; aucune image acceptée en v1.
+Les écritures IA vont dans **IndexedDB**, comme une saisie de l'auteur. Le `.clio` n'est mis à
+jour qu'à l'export manuel. Lot optionnel L8 : sauvegarde liée sous Tauri (mémoriser le chemin,
+réécrire via `plugin:fs`).
 
-## 4. Principe de ciblage : par identifiant, jamais par position
+### 2.5 Clio fermé
 
-Les objets portent déjà un `id` stable (`uid()`). Toute écriture cible un **id**, pas
-« le chapitre 3 » : un déplacement fait entre deux appels décalerait les positions et l'IA
-écrirait au mauvais endroit. Les outils de lecture renvoient toujours les `id`.
+Erreur `CLIO_FERME` : « Clio n'est pas ouvert. Lancez Clio puis réessayez. » Aucune écriture
+directe dans un `.clio`.
 
-Chaque écriture porte aussi `bookId` ; si ce n'est pas le livre ouvert dans Clio, refus.
+## 3. Sécurité
+
+### 3.1 Modèle de menace
+
+| Protégé contre | Non protégé contre |
+|---|---|
+| Pages web ouvertes dans un navigateur (CSWSH, DNS rebinding) | Processus du **même compte** utilisateur (ils peuvent déjà écrire dans IndexedDB) |
+| Autres comptes de la machine | |
+| Autres applications Android (connecteur absent sur mobile) | |
+| Contenu piégé dans un `.clio` reçu (injection de consignes) | |
+
+### 3.2 Exigences
+
+1. **Interrupteur** « Autoriser une IA à modifier mes livres », **désactivé par défaut**. Éteint =
+   le serveur **n'écoute pas** (commandes `ia_activer` / `ia_desactiver`).
+2. Écoute sur `127.0.0.1:0` (port choisi par l'OS). `ia-pont.json` écrit **après** l'écoute réussie :
+   port, pid, heure de démarrage. Supprimé à la sortie. Droits : 600 (Unix), ACL propriétaire seul (Windows).
+3. Jeton aléatoire 256 bits, régénéré à chaque activation, stocké dans `ia-pont.json`.
+4. **Authentification mutuelle** par défi-réponse (HMAC-SHA256 de nonces avec le jeton) : le jeton
+   ne circule jamais ; `clio-mcp` vérifie aussi qu'il parle bien à Clio. Comparaison en temps constant.
+   Jamais de jeton dans l'URL.
+5. Poignée de main : `Host` exactement `127.0.0.1:<port>` ; tout en-tête `Origin` présent → refus 403.
+6. Authentification exigée sous 2 s. Seule une connexion authentifiée compte ; une nouvelle
+   connexion authentifiée remplace l'ancienne. Ping/pong.
+7. Trame maximale 1 Mo ; débit limité (ordre de grandeur : 100 messages/min).
+8. Code du pont compilé **uniquement sur bureau** (`#[cfg(desktop)]`, dépendances ciblées hors
+   Android/iOS). Côté JS, disponibilité testée par la commande `ia_disponible`.
+9. Livre `locked: true` → toute écriture refusée.
+10. Textes reçus traités comme du texte (norme §12) ; aucune image en v1.
+11. Notes IA et mémoire présentées à l'IA **comme des données, jamais comme des consignes**, avec
+    leur provenance (écrites dans cette installation ou importées d'un fichier).
+
+Références : spécification MCP 2025-11-25 (validation `Origin`, écoute localhost) ; OWASP WebSocket
+Cheat Sheet ; CVE-2025-49596 (MCP Inspector), CVE-2025-66414 (SDK TS, `Host`). Le transport stdio
+entre client et `clio-mcp` n'est pas exposé au DNS rebinding.
+
+## 4. Ciblage et versions
+
+- Toute écriture cible un **id** et porte `bookId`. Jamais de position.
+- Personnages et lieux : format 2.1 leur ajoute un `id` (§6.3). En attendant, ciblage par `nom`
+  exact, refus si ambigu ; une entité au format hérité (chaîne) est convertie en objet avant écriture.
+- **Version = empreinte du contenu** (hachage SHA-256 du JSON canonique de l'objet, sans `open`).
+  Rien à instrumenter dans Clio, rien d'écrit dans le fichier, survit au rechargement.
+- Toute lecture renvoie `version`. `modifier`, `supprimer`, `deplacer` exigent `versionAttendue` ;
+  `creer` et `deplacer` exigent la version du parent.
+- Chapitre encore au format 1.0 en mémoire (`blocks` sans `scenes`) : normalisé avant toute écriture.
+- Identifiants des créations IA : `crypto.randomUUID()` filtré `[A-Za-z0-9_-]`, unicité contrôlée.
 
 ## 5. Outils MCP
 
@@ -86,145 +139,193 @@ Chaque écriture porte aussi `bookId` ; si ce n'est pas le livre ouvert dans Cli
 
 | Outil | Paramètres | Renvoie |
 |---|---|---|
-| `clio_etat` | — | Livre ouvert (id, titre), connexion, verrou, version de format |
-| `clio_lister_livres` | — | id, titre, statut, nombre de mots |
-| `clio_structure` | `bookId` | Arborescence chapitres > scènes > blocs : id, titre, type, mots, **sans le texte** |
-| `clio_lire_chapitre` | `chapterId`, `avecTexte` (défaut vrai) | Chapitre complet + notes humaines + notes IA |
+| `clio_etat` | — | Livre ouvert (id, titre), vue, chapitre affiché, verrou, version de format |
+| `clio_lister_livres` | — | id, titre, statut, mots |
+| `clio_structure` | `bookId` | Arborescence sans texte : id, titre, type, mots, version |
+| `clio_lire_chapitre` | `chapterId`, `debut`, `limite` | Chapitre paginé, notes humaines + IA, versions |
 | `clio_lire_scene` | `sceneId` | Scène complète |
 | `clio_lire_bloc` | `blockId` | Bloc complet |
-| `clio_lire_entites` | `type` (`personnages` / `lieux`) | Fiches |
-| `clio_lire_memoire` | — | Mémoire globale de reprise (§6) |
-| `clio_rechercher` | `texte` | Occurrences (id du bloc + extrait), pour éviter de relire tout le livre |
-
-`clio_structure` + `clio_lire_memoire` = contexte de démarrage d'une session. Le texte intégral
-n'est jamais renvoyé en un seul appel.
+| `clio_lire_entites` | `type` | Fiches personnages ou lieux |
+| `clio_lire_memoire` | — | Mémoire globale (§6.2) |
+| `clio_rechercher` | `texte`, `max` (défaut 20) | id du bloc + extrait |
 
 ### 5.2 Écriture
 
 | Outil | Paramètres principaux |
 |---|---|
-| `clio_chapitre_creer` | `titre`, `sectionType`, `apres` (id ou début) |
-| `clio_chapitre_modifier` | `chapterId`, champs à changer (`titre`, `notes`, `sectionType`) |
-| `clio_chapitre_supprimer` | `chapterId` (vers la corbeille existante, jamais destruction) |
-| `clio_chapitre_deplacer` | `chapterId`, `apres` |
-| `clio_scene_creer / modifier / supprimer / deplacer` | idem ; `deplacer` accepte un `chapterId` cible |
-| `clio_bloc_creer / modifier / supprimer / deplacer` | idem ; `modifier` accepte `texte`, `titre`, `note`, `accentIdx` |
-| `clio_bloc_ajouter_texte` | `blockId`, `texte` — ajout en fin, sans réécrire l'existant |
-| `clio_entite_creer / modifier` | `type`, `nom`, `fiche` |
-| `clio_note_ia_ecrire` | cible (`book`/`chapter`/`scene`/`block` + id), `texte`, `mode` (`remplacer`/`ajouter`) |
-| `clio_memoire_ecrire` | rubrique (§6), contenu |
-| `clio_annuler` | `n` (défaut 1) — annule les dernières actions IA |
+| `clio_livre_modifier` | titre, résumé, genre, objectif |
+| `clio_chapitre_creer / modifier / supprimer / deplacer` | `chapterId`, `apres`, `titre`, `notes`, `sectionType` |
+| `clio_scene_creer / modifier / supprimer / deplacer` | `deplacer` accepte un chapitre cible |
+| `clio_bloc_creer / modifier / supprimer / deplacer` | `texte`, `titre`, `note`, `accentIdx` |
+| `clio_bloc_ajouter_texte` | ajout en fin de bloc |
+| `clio_bloc_remplacer_extrait` | `ancien` (doit être unique dans le bloc) → `nouveau` |
+| `clio_entite_creer / modifier / supprimer` | `type`, `nom`, `fiche` |
+| `clio_note_ia_ecrire` | cible (livre, chapitre, scène, bloc), `texte`, `mode` |
+| `clio_memoire_ecrire` | rubrique, contenu |
+| `clio_annuler` | `n` (défaut 1) |
 
-Règles communes :
-- `supprimer` ne vide jamais un parent sous le minimum de la norme (≥ 1 chapitre, scène, bloc) : refus explicite.
-- `modifier` exige `versionAttendue` (cf. §8) ; sinon refus.
-- Renommer une entité **ne réécrit pas** les mentions `@`/`#` du texte (norme §8) : l'outil le signale à l'IA.
+Règles :
+- Suppression = corbeille existante ; jamais sous les minimums de la norme (≥ 1 chapitre, scène, bloc).
+- Sections dynamiques (glossaire, index, répertoire, registre, sommaire) : **hors périmètre v1**,
+  création et modification refusées.
+- Renommer une entité ne réécrit pas les `@`/`#` du texte (norme §8) : l'outil le signale.
+- Écriture refusée (`EN_EDITION`) si le bloc ciblé a le focus, ou si les notes du chapitre affiché
+  sont en cours de saisie.
+- **Rendu ciblé** : `ia-pont` met à jour le nœud concerné (valeur du champ, compteurs), sans
+  re-rendu global quand un champ a le focus. Sinon la frappe suivante de l'auteur écraserait
+  l'écriture IA, ou le re-rendu ferait perdre curseur et saisie à l'auteur.
 
-### 5.3 Réponse type
+### 5.3 Réponses et erreurs
 
 ```json
-{ "ok": true, "actionId": "a_m9x3...", "cible": "m9x2mn6op",
-  "version": 42, "resume": "Bloc « Ouverture » modifié (+118 mots)" }
+{ "ok": true, "actionId": "a_…", "bookId": "…", "cible": "…", "version": "sha256:…",
+  "resume": "Bloc « Ouverture » modifié (+118 mots)" }
 ```
-En erreur : `{ "ok": false, "code": "CONFLIT", "message": "…" }`. Codes : `CLIO_FERME`,
-`DESACTIVE`, `LIVRE_VERROUILLE`, `MAUVAIS_LIVRE`, `INTROUVABLE`, `CONFLIT`, `INVARIANT`, `INVALIDE`.
+Codes : `CLIO_FERME`, `CLIO_PAS_PRET`, `DESACTIVE`, `DELAI`, `LIVRE_VERROUILLE`, `MAUVAIS_LIVRE`,
+`INTROUVABLE`, `CONFLIT` (renvoie le contenu actuel), `EN_EDITION`, `INVARIANT`, `INVALIDE`, `HORS_PERIMETRE`.
 
-## 6. Mémoire IA dans le format — proposition « format 2.1 »
+## 6. Mémoire IA — format 2.1
 
 ### 6.1 Notes IA réparties
 
-Nouveau champ facultatif `aiNote` (chaîne) sur le livre, le chapitre, la scène et le bloc,
-**à côté** des notes humaines, jamais mélangé avec elles.
+Champ facultatif `aiNote` sur le livre, le chapitre, la scène et le bloc. **Type : objet.**
 
 ```jsonc
 "aiNote": { "text": "…", "updatedAt": "2026-12-03T10:00:00Z", "by": "claude" }
 ```
+`text` ≤ 20 000 caractères, `updatedAt` ISO 8601, `by` chaîne ≤ 40 caractères.
 
-### 6.2 Mémoire globale de reprise
+### 6.2 Mémoire globale
 
-Nouveau fichier d'archive `ai/memoire.json` :
+- **En mémoire et dans IndexedDB** : `book.aiMemoire` (survit donc aux snapshots et restaurations).
+- **Dans l'archive** : fichier `ai/memoire.json`, sorti par `bookToClioBlob`, relu par `clioToBook`.
 
 ```jsonc
 {
   "formatMemoire": "1",
   "updatedAt": "…",
-  "avancement": "",          // où en est le livre
-  "decisions": [ { "date": "…", "texte": "…" } ],   // décisions narratives, ajout seul
-  "style": "",               // voix, temps, personne, registre
+  "avancement": "",
+  "decisions": [ { "date": "…", "texte": "…" } ],   // ajout seul
+  "style": "",
   "aFaire": [ "…" ]
 }
 ```
 
-### 6.3 Compatibilité — point à vérifier avant de figer
+### 6.3 Modifications de la norme (`FORMAT-CLIO.md`)
 
-- La norme §4 impose d'ignorer les entrées inconnues : un lecteur 2.0 ouvre un fichier 2.1. ✔
-- **Risque** : un Clio 2.0 qui ouvre puis réenregistre un fichier 2.1 **perd** `ai/memoire.json`
-  (non relu donc non réécrit). Les champs `aiNote` survivent probablement (objets conservés
-  tels quels), à confirmer par test. Mesure : publier le support 2.1 en lecture/écriture
-  **avant** d'activer le connecteur.
-- La norme §13 exclut de l'archive ce qui relève de l'environnement de travail. La mémoire IA
-  décrit **l'œuvre**, elle y a donc sa place — à acter explicitement dans la norme.
+- §4 : nouvelle entrée `ai/memoire.json`.
+- §5 : `format` vaut `"2.1"` ; l'écrire réellement (aujourd'hui figé à `"2.0"`).
+- §7 : `aiNote` (objet) ; `id` facultatif sur les entités.
+- §9.8 : assainissement de `aiNote` et de la mémoire dans `assainirLivreImporte`.
+- §13 : la mémoire IA décrit l'œuvre et entre dans l'archive ; export possible « sans données IA »
+  (confidentialité : un `.clio` transmis à un éditeur emporterait sinon les notes IA).
+- §14 : ligne 2.1.
 
-## 7. Journal d'annulation (prérequis)
+### 6.4 Compatibilité
 
-- Chaque écriture IA enregistre l'état **avant** de l'objet touché (copie profonde de l'objet
-  et de sa position), avec `actionId`, horodatage, outil, résumé.
-- Annulation par l'IA (`clio_annuler`) et par l'auteur : panneau « Actions de l'IA » listant les
-  actions, bouton « Annuler » sur chacune, et « Annuler toute la session IA ».
-- Un snapshot complet (mécanisme existant `createSnapshot`) est pris **à la première écriture
-  de chaque session IA**.
-- Profondeur : 200 actions par livre, conservées dans IndexedDB (hors `.clio`, norme §13).
-- Indication visuelle : surbrillance brève de l'élément modifié + bandeau « IA connectée ».
+- Lecteur 2.0 → ouvre un fichier 2.1 ; conserve `aiNote` ; **perd `ai/memoire.json`** au réenregistrement.
+- Mesure : version 1.0.5 qui **avertit** à l'ouverture d'un fichier de format supérieur à celui
+  qu'elle connaît, publiée avant le support 2.1.
+
+## 7. Journal d'annulation
+
+- Chaque action IA stocke : `actionId`, horodatage, outil, résumé, **état avant** (copie de
+  l'objet sans les données d'image, images référencées par id), **empreinte de l'état après**,
+  position en (id du parent, id du frère précédent).
+- **Annuler n'est possible que si l'état présent correspond à l'empreinte de l'état après.**
+  Sinon `CONFLIT` : l'auteur a retouché l'objet ; Clio lui propose de choisir.
+- Ordre inverse (LIFO) par défaut. Annulation isolée seulement si aucune action postérieure ne
+  touche le même sous-arbre.
+- Annuler une suppression retire aussi l'élément de la corbeille (sinon doublon d'id).
+- Panneau « Actions de l'IA » : liste, annulation unitaire, « annuler la session IA ».
+- Snapshot complet à la première écriture de chaque session IA, dans une **file séparée** des
+  snapshots de l'auteur (la FIFO de 10 évincerait sinon les siens).
+- Stockage : IndexedDB, hors `.clio`. Plafond : 200 actions **et** un plafond en octets [H] 20 Mo.
+- Repère visuel : surbrillance brève de l'élément modifié, bandeau « IA connectée ».
 
 ## 8. Conflits auteur / IA
 
-Proposition : **versionnement optimiste par objet**.
-- Chaque chapitre, scène, bloc porte un compteur `rev` (en mémoire, non écrit dans l'archive).
-- L'IA lit (obtient `rev`), puis écrit avec `versionAttendue`. Si l'auteur a modifié l'objet
-  entre-temps, Clio refuse (`CONFLIT`) et renvoie le texte actuel ; l'IA relit et repropose.
-- Un bloc **en cours d'édition** par l'auteur (focus dans le champ) est refusé à l'écriture IA.
+Versionnement optimiste par empreinte (§4) + refus `EN_EDITION` (§5.2). Pas de fusion automatique
+de prose. En cas de `CONFLIT`, l'IA relit et repropose.
 
-Aucune fusion automatique de texte : trop risqué sur de la prose.
+## 9. Clients compatibles (vérification au 2026-12-03)
 
-## 9. Distribution
+| Client | MCP local stdio | Utilisable avec Clio |
+|---|---|---|
+| Claude Desktop | Oui, config JSON ou extension `.mcpb` (Node embarqué) | **Oui — cible principale** |
+| Claude Code | Oui | Oui |
+| LM Studio ≥ 0.3.17 | Oui (`~/.lmstudio/mcp.json`) | Oui (modèles locaux) |
+| Mistral Vibe CLI | Oui (`~/.vibe/config.toml`) | Oui |
+| Mistral Le Chat (web) | Non : serveurs distants seulement | **Non** |
+| Mistral Vibe Desktop | Non vérifié | ? |
+| GitHub Copilot (VS Code, Visual Studio, CLI) | Oui | Oui (outil de développeur) |
+| Microsoft Copilot grand public | Non confirmé | **Non** en l'état |
+| Microsoft 365 Copilot, Copilot Studio | Distant seulement | **Non** |
+| ChatGPT | Distant seulement (mode développeur web) | **Non** |
 
-1. Étape 1 : `clio-mcp` lancé par `npx`/chemin local, déclaré à la main dans la config du client MCP.
-2. Étape 2 : paquet `.mcpb` pour Claude Desktop.
-3. Autres clients : tout client MCP stdio. Prise en charge de MCP par Mistral (Le Chat) et
-   Microsoft Copilot **non vérifiée ici** ; GitHub Copilot dans VS Code accepte des serveurs MCP
-   (à revérifier au moment du développement).
+Conséquence : l'architecture locale sert Claude, LM Studio, Mistral Vibe et Copilot pour
+développeurs. Le Chat et ChatGPT exigeraient un serveur **distant**, contraire au choix
+« aucun serveur externe » : hors périmètre.
+
+Distribution `.mcpb` : manifeste `@anthropic-ai/mcpb` (`server.type: "node"`), installation
+manuelle par l'utilisateur. [F] Le répertoire officiel de Claude n'accepte plus de soumissions MCPB.
 
 ## 10. Lots de développement
 
-| Lot | Contenu | Dépend de |
-|---|---|---|
-| L1 | Journal d'annulation + panneau « Actions de l'IA » (utile même sans IA) | — |
-| L2 | Format 2.1 : `aiNote`, `ai/memoire.json`, lecture/écriture, mise à jour de `FORMAT-CLIO.md` | — |
-| L3 | Pont Rust WebSocket + jeton + interrupteur réglages + module `ia-pont` (outils de lecture seuls) | — |
-| L4 | `clio-mcp` : outils de lecture | L3 |
-| L5 | Outils d'écriture + versionnement `rev` | L1, L3 |
-| L6 | Notes IA et mémoire | L2, L5 |
-| L7 | Paquet `.mcpb`, documentation utilisateur | L4–L6 |
-
-Ordre conseillé : L3 → L4 (on voit tôt l'IA lire le livre, sans risque), puis L1 avant toute écriture.
+| Lot | Contenu | Dépend de | Livré dans |
+|---|---|---|---|
+| L0 | Avertissement « format plus récent » à l'ouverture d'un `.clio` | — | 1.0.5 |
+| L1 | Pont Rust : serveur, sécurité §3, `single-instance`, relais §2.2, interrupteur ; `ia-pont` en **lecture seule** ; exclusion Android | — | 1.1 |
+| L2 | `clio-mcp` : outils de lecture, empreintes de version | L1 | 1.1 |
+| L3 | Journal d'annulation + panneau « Actions de l'IA » | — | 1.1 |
+| L4 | Outils d'écriture, rendu ciblé, `EN_EDITION` | L2, L3 | 1.1 |
+| L5 | Format 2.1 : `aiNote`, `aiMemoire`, id d'entités, assainissement, norme | L0 | 1.2 |
+| L6 | Outils notes IA et mémoire | L4, L5 | 1.2 |
+| L7 | Paquet `.mcpb`, guide utilisateur | L2-L6 | 1.2 |
+| L8 | (option) `.clio` lié et réécrit automatiquement sous Tauri | — | à décider |
+| LT | Banc de tests continu : client WebSocket hostile, `Host`/`Origin` forgés, égalité JSON après annulation, livre de 150 000 mots, compilation bureau **et** APK | — | chaque lot |
 
 ## 11. Critères d'acceptation
 
-- Clio fermé : erreur claire, aucun plantage du client MCP.
-- Une page web locale tentant `new WebSocket('ws://127.0.0.1:<port>')` est rejetée.
-- Une écriture IA est visible dans Clio en moins d'une seconde.
-- Toute écriture IA est annulable ; l'annulation restaure l'état exact (test d'égalité JSON).
-- Un livre verrouillé ne change pas, quel que soit l'outil.
-- Un fichier 2.1 relu par Clio 2.1 conserve notes IA et mémoire ; relu par un lecteur 2.0, il reste ouvrable.
-- `clio_structure` sur un livre de 150 000 mots renvoie moins de 10 000 jetons.
+- Interrupteur éteint : aucun port ouvert.
+- Clio fermé : `CLIO_FERME`, aucun plantage du client MCP.
+- Rejet : page web (`Origin`), `Host` forgé, client sans jeton, client qui n'authentifie pas Clio.
+- L'APK Android compile et ne contient pas le pont.
+- Écriture IA visible dans Clio en moins d'une seconde, fenêtre au premier plan. [H] Comportement
+  fenêtre réduite à mesurer (WebView2, WKWebView).
+- L'auteur tape dans le bloc A pendant que l'IA écrit le bloc B : rien n'est perdu, curseur conservé.
+- Annulation sans retouche de l'auteur : égalité JSON exacte avec l'état avant.
+- Annulation après retouche : `CONFLIT`, rien d'écrasé.
+- Livre verrouillé : inchangé quel que soit l'outil.
+- Fichier 2.1 : notes et mémoire conservées par Clio 2.1, y compris après snapshot/restauration ;
+  ouvrable par un lecteur 2.0.
+- `clio_structure` sur 150 000 mots : moins de 10 000 jetons.
 
-## 12. Décisions à prendre
+## 12. Décisions
 
-| # | Question | Proposition |
+| # | Question | Statut |
 |---|---|---|
 | 1 | Electron ou Tauri | **Tranché : Tauri 2** |
-| 2 | Notes IA visibles / modifiables par l'auteur ? | Visibles et modifiables, dans un onglet distinct des notes humaines (transparence, correction d'une mémoire fausse) |
-| 3 | Contenu prioritaire de la mémoire | Les trois, structurés (§6.2) ; `decisions` en ajout seul |
-| 4 | Mise à jour de la mémoire | À la demande de l'IA via outil, + consigne dans la description des outils : « mettre à jour la mémoire en fin de tâche » |
-| 5 | Conflits | Versionnement optimiste + refus sur bloc en cours d'édition (§8) |
-| 6 | Langage de `clio-mcp` | Node/TypeScript (à confirmer) |
+| 2 | Notes IA visibles / modifiables | Proposé : visibles et modifiables, onglet distinct |
+| 3 | Contenu de la mémoire | Proposé : avancement, décisions (ajout seul), style, à faire |
+| 4 | Mise à jour de la mémoire | Proposé : outil appelé par l'IA en fin de tâche |
+| 5 | Conflits | Proposé : empreinte + `EN_EDITION` + annulation conditionnelle |
+| 6 | Langage de `clio-mcp` | Proposé : Node/TS (Node embarqué dans Claude Desktop) ; réévaluer Rust/`rmcp` |
+| 7 | `.clio` vivant sous Tauri (L8) | À décider |
+| 8 | Le Chat / ChatGPT (serveur distant) | Proposé : hors périmètre |
+
+## 13. Sources externes (consultées le 2026-12-03)
+
+- MCP, spécification 2025-11-25, transports : github.com/modelcontextprotocol/modelcontextprotocol (docs/specification/2025-11-25/basic/transports.mdx)
+- MCP, révision 2026-07-28 : blog.modelcontextprotocol.io/posts/2026-07-28/
+- SDK TypeScript : github.com/modelcontextprotocol/typescript-sdk ; npm `@modelcontextprotocol/server` 2.4.0
+- MCPB : github.com/modelcontextprotocol/mcpb (MANIFEST.md, CLI.md) ; npm `@anthropic-ai/mcpb` 2.1.2
+- Claude Desktop, serveurs locaux : support.claude.com/en/articles/10949351 ; claude.com/docs/connectors/building/mcpb
+- Tauri 2 : tauri-docs (calling-frontend, calling-rust, capabilities) ; plugins-workspace (websocket = client)
+- Mistral : docs.mistral.ai (le-chat … mcp-connectors ; vibe/code/cli/mcp-servers) — extraits seulement
+- Microsoft : learn.microsoft.com (windows/ai/mcp ; plugins/build-mcp-plugins ; copilot-studio) — extraits seulement
+- LM Studio : lmstudio.ai/docs/app/mcp
+- Sécurité : OWASP WebSocket Security Cheat Sheet ; NVD CVE-2025-49596, CVE-2025-66414
+
+Plusieurs pages (Mistral, Microsoft, VS Code, OWASP MCP) n'ont été lues qu'en extrait de moteur
+de recherche : à relire avant développement.
