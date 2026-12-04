@@ -1,0 +1,20 @@
+[package]
+name = "clio-pont"
+version = "0.1.0"
+edition = "2021"
+description = "Pont local sécurisé entre clio-mcp et Clio (WebSocket 127.0.0.1, authentification mutuelle)"
+publish = false
+
+[dependencies]
+tokio = { version = "1", features = ["net", "sync", "time", "rt", "macros", "fs", "io-util"] }
+tokio-tungstenite = "0.27"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde_json = "1"
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+getrandom = "0.3"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.27"

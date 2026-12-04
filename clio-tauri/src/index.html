@@ -2521,6 +2521,7 @@ body::before {
       <div class="settings-nav-item" data-section="editor" onclick="switchSettingsSection('editor')">✏ Éditeur</div>
       <div class="settings-nav-item" data-section="appearance" onclick="switchSettingsSection('appearance')">🎨 Apparence</div>
       <div class="settings-nav-item" data-section="save" onclick="switchSettingsSection('save')">💾 Sauvegarde</div>
+      <div class="settings-nav-item" data-section="ia" id="settings-nav-ia" style="display:none" onclick="switchSettingsSection('ia')">🤖 Connecteur IA</div>
       <div style="flex:1"></div>
       <div class="settings-nav-item" onclick="openAbout()" style="border-top:1px solid rgba(var(--gold-rgb),.15)">ℹ À propos de Clio</div>
     </nav>
@@ -2754,6 +2755,40 @@ body::before {
                    style="display:none" onchange="importSettingsFile(this)">
           </div>
           <div class="settings-save-notice" id="settings-io-notice">✓ Réglages exportés</div>
+        </div>
+      </div>
+
+      <!-- ── CONNECTEUR IA (bureau uniquement, affiché par iaInitialiser) ── -->
+      <div class="settings-section" id="settings-ia">
+        <div class="settings-section-title">Connecteur IA</div>
+        <div class="settings-section-sub">Laisser une IA de cet ordinateur consulter vos livres</div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Autorisation</div>
+          <div class="settings-radio-group">
+            <div class="settings-radio-card active" data-ia="off" onclick="setIaMode('off')">
+              <div class="settings-radio-title">Désactivé</div>
+              <div class="settings-radio-desc">Aucune IA ne peut joindre Clio.</div>
+            </div>
+            <div class="settings-radio-card" data-ia="lecture" onclick="setIaMode('lecture')">
+              <div class="settings-radio-title">Lecture seule</div>
+              <div class="settings-radio-desc">L'IA lit la structure, les textes, les notes et les fiches. Elle ne modifie rien.</div>
+            </div>
+          </div>
+          <div id="ia-statut" class="settings-note" style="margin-top:.8rem"></div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">Comment ça marche</div>
+          <div class="settings-note">
+            Votre IA (Claude Desktop, par exemple) lance le petit programme <b>clio-mcp</b>,
+            qui se connecte à Clio <b>sur cet ordinateur uniquement</b> : rien ne passe par
+            Internet entre Clio et ce programme. Ce que l'IA lit est ensuite transmis à son
+            service habituel, comme tout ce que vous lui écrivez.
+            <br><br>
+            La connexion est protégée par une clé secrète renouvelée à chaque activation.
+            Les sites web ouverts dans votre navigateur ne peuvent pas joindre Clio.
+          </div>
         </div>
       </div>
 
@@ -9467,6 +9502,355 @@ if (!SOUS_TAURI && 'serviceWorker' in navigator && location.protocol.startsWith(
     navigator.serviceWorker.register('./service-worker.js').catch(() => {});
   });
 }
+
+/* ═══════════════════ CONNECTEUR IA (MCP) ═══════════════════
+   Une IA (Claude Desktop, LM Studio…) dialogue avec Clio par le serveur MCP
+   local `clio-mcp`, qui joint le cœur Rust de Clio (crate clio-pont) ; celui-ci
+   transmet chaque requête ici par un Channel Tauri.
+   Cahier des charges : docs/connecteur-mcp/CAHIER-DES-CHARGES.md.
+
+   Version 1.1 : LECTURE SEULE. Aucun outil de cette section ne modifie un
+   livre. Bureau uniquement : sur Android et dans la PWA, la commande
+   ia_disponible n'existe pas et rien ne s'affiche.
+
+   Toute la logique des outils est pure (elle reçoit un contexte, ne lit ni
+   le DOM ni les globales) : tests/connecteur-ia.test.mjs l'exécute telle quelle.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* JSON canonique : clés triées, `open` (simple état d'affichage) écarté. */
+function iaCanonique(v) {
+  if (Array.isArray(v)) return '[' + v.map(iaCanonique).join(',') + ']';
+  if (v && typeof v === 'object') {
+    return '{' + Object.keys(v).filter(k => k !== 'open' && v[k] !== undefined).sort()
+      .map(k => JSON.stringify(k) + ':' + iaCanonique(v[k])).join(',') + '}';
+  }
+  return JSON.stringify(v === undefined ? null : v);
+}
+/* Version d'un objet = empreinte SHA-256 de son contenu (cahier §4) : rien à
+   tenir à jour dans l'éditeur, rien d'écrit dans le fichier. */
+async function iaEmpreinte(v) {
+  const octets = new TextEncoder().encode(iaCanonique(v));
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', octets));
+  return 'sha256:' + Array.from(h, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+const IA_MAX_CARACTERES = 40000;   // ~10 000 jetons par page de lecture
+
+function iaErreur(code, message) { return { ok: false, code, message }; }
+class IaRefus extends Error { constructor(code, message) { super(message); this.code = code; } }
+
+/* Chapitre au format 1.0 encore en mémoire : ses blocs sont présentés dans une
+   scène sans identifiant (lecture seule, rien n'est modifié). */
+function iaScenes(ch) {
+  if (Array.isArray(ch.scenes)) return ch.scenes;
+  if (Array.isArray(ch.blocks)) return [{ id: null, title: '', note: '', blocks: ch.blocks }];
+  return [];
+}
+const iaTexte = v => (typeof v === 'string' ? v : '');
+const iaMots = t => countW(iaTexte(t));
+function iaStatut(b) { return b.locked ? 'termine' : (b.status === 'brouillon' ? 'brouillon' : 'encours'); }
+
+function iaChaine(p, cle, { requis = true, max = 200 } = {}) {
+  const v = p[cle];
+  if (v === undefined || v === null || v === '') {
+    if (requis) throw new IaRefus('INVALIDE', `Paramètre « ${cle} » manquant.`);
+    return null;
+  }
+  if (typeof v !== 'string' || v.length > max) throw new IaRefus('INVALIDE', `Paramètre « ${cle} » invalide.`);
+  return v;
+}
+function iaEntier(p, cle, defaut, min, max) {
+  const v = p[cle];
+  if (v === undefined || v === null) return defaut;
+  if (!Number.isInteger(v) || v < min || v > max) throw new IaRefus('INVALIDE', `Paramètre « ${cle} » : entier entre ${min} et ${max} attendu.`);
+  return v;
+}
+function iaLivre(ctx, p) {
+  const id = iaChaine(p, 'bookId');
+  const b = ctx.books.find(x => x && x.id === id);
+  if (!b) throw new IaRefus('INTROUVABLE', `Aucun livre d'identifiant « ${id} ». Utilisez clio_lister_livres.`);
+  return b;
+}
+/* Parcours à plat : chapitre, scène, bloc, avec leurs index. */
+function* iaParcours(b) {
+  for (const ch of (b.chapters || [])) {
+    for (const sc of iaScenes(ch)) {
+      for (const bl of (sc.blocks || [])) yield { ch, sc, bl };
+    }
+  }
+}
+function iaImages(bl) {
+  return (Array.isArray(bl.images) ? bl.images : []).filter(i => i && typeof i === 'object')
+    .map(i => ({ id: i.id, nom: iaTexte(i.name), legende: iaTexte(i.caption), type: iaTexte(i.mime) }));
+}
+async function iaBloc(bl, complet) {
+  const r = { id: bl.id, titre: iaTexte(bl.title), mots: iaMots(bl.text), version: await iaEmpreinte(bl) };
+  if (complet) {
+    r.texte = iaTexte(bl.text);
+    r.note = iaTexte(bl.note);
+    r.accent = Number.isInteger(bl.accentIdx) ? bl.accentIdx : 0;
+    const im = iaImages(bl);
+    if (im.length) r.images = im;
+  }
+  return r;
+}
+function iaMetaLivre(b) {
+  return { title: b.title, author: b.author, genre: b.genre, desc: b.desc, goal: b.goal,
+           locked: !!b.locked, status: b.status, bookFormat: b.bookFormat };
+}
+function iaEntites(liste) {
+  return (Array.isArray(liste) ? liste : []).map(e =>
+    typeof e === 'string' ? { nom: e, fiche: '' } : { nom: iaTexte(e && e.name), fiche: iaTexte(e && e.note) });
+}
+/* Recherche insensible à la casse et aux accents. */
+const iaPlier = s => iaTexte(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/* Lecture paginée d'une suite de scènes : on ajoute des blocs à partir de
+   `debut` tant que la page reste sous `maxCar` (toujours au moins un bloc). */
+async function iaPage(scenes, debut, maxCar) {
+  const sortie = []; let i = 0, taille = 0, total = 0, suite = null;
+  for (const sc of scenes) {
+    let cible = null;
+    for (const bl of (sc.blocks || [])) {
+      const n = i++; total++;
+      if (n < debut || suite !== null) continue;
+      const t = iaTexte(bl.text).length + iaTexte(bl.note).length;
+      if (taille > 0 && taille + t > maxCar) { suite = n; continue; }
+      taille += t;
+      if (!cible) {
+        cible = { id: sc.id, titre: iaTexte(sc.title), note: iaTexte(sc.note), version: await iaEmpreinte(sc), blocs: [] };
+        sortie.push(cible);
+      }
+      cible.blocs.push(await iaBloc(bl, true));
+    }
+  }
+  return { scenes: sortie, debut, suite, totalBlocs: total };
+}
+
+const IA_OUTILS = {
+  async clio_etat(p, ctx) {
+    const b = ctx.vue === 'atelier' || ctx.vue === 'lecture' ? ctx.books[ctx.currentBookIdx] : null;
+    const ch = b && b.chapters ? b.chapters[ctx.currentChapIdx] : null;
+    return {
+      ok: true,
+      clio: { version: ctx.version, formatClio: ctx.format },
+      connecteur: { mode: 'lecture' },
+      vue: ctx.vue,
+      livreOuvert: b ? { id: b.id, titre: b.title, verrouille: !!b.locked } : null,
+      chapitreAffiche: ch ? { id: ch.id, titre: iaTexte(ch.title) } : null,
+    };
+  },
+
+  async clio_lister_livres(p, ctx) {
+    return { ok: true, livres: ctx.books.filter(Boolean).map(b => {
+      let mots = 0; for (const { bl } of iaParcours(b)) mots += iaMots(bl.text);
+      return { id: b.id, titre: b.title, auteur: iaTexte(b.author), genre: iaTexte(b.genre),
+               statut: iaStatut(b), verrouille: !!b.locked, mots, objectif: b.goal,
+               chapitres: (b.chapters || []).length, misAJour: b.updatedAt };
+    }) };
+  },
+
+  async clio_structure(p, ctx) {
+    const b = iaLivre(ctx, p);
+    let motsLivre = 0;
+    const chapitres = [];
+    for (const ch of (b.chapters || [])) {
+      let motsCh = 0; const scenes = [];
+      for (const sc of iaScenes(ch)) {
+        const blocs = [];
+        for (const bl of (sc.blocks || [])) blocs.push(await iaBloc(bl, false));
+        const m = blocs.reduce((s, x) => s + x.mots, 0); motsCh += m;
+        scenes.push({ id: sc.id, titre: iaTexte(sc.title), mots: m, version: await iaEmpreinte(sc), blocs });
+      }
+      motsLivre += motsCh;
+      chapitres.push({ id: ch.id, titre: iaTexte(ch.title), type: iaTexte(ch.sectionType) || 'chapter',
+                       mots: motsCh, version: await iaEmpreinte(ch), scenes,
+                       ...(Array.isArray(ch.scenes) ? {} : { formatAncien: true }) });
+    }
+    return { ok: true, livre: { id: b.id, titre: b.title, auteur: iaTexte(b.author), genre: iaTexte(b.genre),
+               resume: iaTexte(b.desc), objectif: b.goal, statut: iaStatut(b), verrouille: !!b.locked,
+               mots: motsLivre, version: await iaEmpreinte(iaMetaLivre(b)) },
+             chapitres,
+             personnages: iaEntites(b.characters).map(e => e.nom),
+             lieux: iaEntites(b.places).map(e => e.nom) };
+  },
+
+  async clio_lire_chapitre(p, ctx) {
+    const b = iaLivre(ctx, p);
+    const id = iaChaine(p, 'chapterId');
+    const ch = (b.chapters || []).find(c => c.id === id);
+    if (!ch) throw new IaRefus('INTROUVABLE', `Aucun chapitre « ${id} » dans ce livre.`);
+    const page = await iaPage(iaScenes(ch), iaEntier(p, 'debut', 0, 0, 1e6),
+                              iaEntier(p, 'maxCaracteres', IA_MAX_CARACTERES, 1000, 200000));
+    return { ok: true, bookId: b.id, chapitre: { id: ch.id, titre: iaTexte(ch.title),
+             type: iaTexte(ch.sectionType) || 'chapter', notes: iaTexte(ch.notes), version: await iaEmpreinte(ch) },
+             ...page };
+  },
+
+  async clio_lire_scene(p, ctx) {
+    const b = iaLivre(ctx, p);
+    const id = iaChaine(p, 'sceneId');
+    for (const ch of (b.chapters || [])) {
+      const sc = iaScenes(ch).find(s => s.id === id);
+      if (!sc) continue;
+      const page = await iaPage([sc], iaEntier(p, 'debut', 0, 0, 1e6),
+                                iaEntier(p, 'maxCaracteres', IA_MAX_CARACTERES, 1000, 200000));
+      return { ok: true, bookId: b.id, chapterId: ch.id,
+               scene: { id: sc.id, titre: iaTexte(sc.title), note: iaTexte(sc.note), version: await iaEmpreinte(sc),
+                        blocs: page.scenes.length ? page.scenes[0].blocs : [] },
+               debut: page.debut, suite: page.suite, totalBlocs: page.totalBlocs };
+    }
+    throw new IaRefus('INTROUVABLE', `Aucune scène « ${id} » dans ce livre.`);
+  },
+
+  async clio_lire_bloc(p, ctx) {
+    const b = iaLivre(ctx, p);
+    const id = iaChaine(p, 'blockId');
+    for (const { ch, sc, bl } of iaParcours(b)) {
+      if (bl.id === id) return { ok: true, bookId: b.id, chapterId: ch.id, sceneId: sc.id, bloc: await iaBloc(bl, true) };
+    }
+    throw new IaRefus('INTROUVABLE', `Aucun bloc « ${id} » dans ce livre.`);
+  },
+
+  async clio_lire_entites(p, ctx) {
+    const b = iaLivre(ctx, p);
+    const type = iaChaine(p, 'type', { max: 20 });
+    if (type !== 'personnages' && type !== 'lieux') throw new IaRefus('INVALIDE', '« type » vaut « personnages » ou « lieux ».');
+    const liste = iaEntites(type === 'personnages' ? b.characters : b.places);
+    return { ok: true, bookId: b.id, type,
+             entites: await Promise.all(liste.map(async e => ({ ...e, version: await iaEmpreinte(e) }))) };
+  },
+
+  async clio_rechercher(p, ctx) {
+    const b = iaLivre(ctx, p);
+    const texte = iaChaine(p, 'texte', { max: 200 });
+    const aiguille = iaPlier(texte);
+    if (aiguille.trim().length < 2) throw new IaRefus('INVALIDE', 'Recherche : au moins deux caractères.');
+    const max = iaEntier(p, 'max', 20, 1, 100);
+    const resultats = []; let total = 0;
+    const examiner = (champ, valeur, lieu) => {
+      const s = iaTexte(valeur); if (!s) return;
+      const plie = iaPlier(s);
+      // La forme pliée garde la longueur de la forme NFD : on extrait dans celle-ci.
+      const nfd = s.normalize('NFD');
+      let i = plie.indexOf(aiguille);
+      while (i >= 0) {
+        total++;
+        if (resultats.length < max) {
+          const a = Math.max(0, i - 60), z = Math.min(nfd.length, i + aiguille.length + 60);
+          resultats.push({ ...lieu, champ, extrait: (a > 0 ? '…' : '') + nfd.slice(a, z).normalize('NFC') + (z < nfd.length ? '…' : '') });
+        }
+        i = plie.indexOf(aiguille, i + aiguille.length);
+      }
+    };
+    for (const ch of (b.chapters || [])) {
+      examiner('titre', ch.title, { chapterId: ch.id });
+      examiner('notes', ch.notes, { chapterId: ch.id });
+      for (const sc of iaScenes(ch)) {
+        examiner('titre', sc.title, { chapterId: ch.id, sceneId: sc.id });
+        examiner('note', sc.note, { chapterId: ch.id, sceneId: sc.id });
+        for (const bl of (sc.blocks || [])) {
+          const lieu = { chapterId: ch.id, sceneId: sc.id, blockId: bl.id };
+          examiner('titre', bl.title, lieu); examiner('texte', bl.text, lieu); examiner('note', bl.note, lieu);
+        }
+      }
+    }
+    return { ok: true, bookId: b.id, total, resultats, tronque: total > resultats.length };
+  },
+};
+
+/* Exécute une requête { outil, params } dans le contexte donné. Ne lève jamais. */
+async function iaExecuter(req, ctx) {
+  try {
+    const outil = req && typeof req.outil === 'string' ? req.outil : '';
+    if (!Object.prototype.hasOwnProperty.call(IA_OUTILS, outil))
+      return iaErreur('HORS_PERIMETRE', `Outil « ${outil} » inconnu ou pas encore disponible : cette version de Clio est en lecture seule.`);
+    const p = req.params && typeof req.params === 'object' && !Array.isArray(req.params) ? req.params : {};
+    return await IA_OUTILS[outil](p, ctx);
+  } catch (e) {
+    if (e instanceof IaRefus) return iaErreur(e.code, e.message);
+    return iaErreur('ERREUR_INTERNE', 'Erreur dans Clio : ' + String(e && e.message || e).slice(0, 300));
+  }
+}
+/* ═══ fin CONNECTEUR IA — logique des outils ═══ */
+
+/* ── Liaison avec le cœur Rust (Tauri, bureau) ── */
+const IA_CLE = 'clio-ia';   // hors SETTINGS_EXPORT_KEYS : restaurer des réglages n'active jamais l'IA
+let _iaDisponible = false;
+let _iaFile = Promise.resolve();
+
+function iaNoyau() { return (window.__TAURI__ && window.__TAURI__.core) || null; }
+function iaModeEnregistre() { return localStorage.getItem(IA_CLE) === 'lecture' ? 'lecture' : 'off'; }
+
+function iaContexte() {
+  const actif = id => { const el = document.getElementById(id); return !!(el && el.classList.contains('active')); };
+  const lecteur = document.getElementById('reader-overlay');
+  const vue = lecteur && lecteur.classList.contains('open') ? 'lecture'
+            : actif('page-workspace') ? 'atelier' : actif('page-settings') ? 'reglages' : 'bibliotheque';
+  return { books, currentBookIdx, currentChapIdx, vue,
+           version: APP_CONFIG.version, format: FORMAT_CLIO };
+}
+
+function iaAfficherStatut(texte, erreur) {
+  const el = document.getElementById('ia-statut');
+  if (!el) return;
+  el.textContent = texte;
+  el.style.color = erreur ? 'var(--crimson, #a33)' : '';
+}
+
+function iaSyncCartes(mode) {
+  document.querySelectorAll('.settings-radio-card[data-ia]').forEach(c => c.classList.toggle('active', c.dataset.ia === mode));
+}
+
+async function iaActiverPont() {
+  const port = await iaNoyau().invoke('ia_activer');
+  iaAfficherStatut(`Actif, en lecture seule — à l'écoute sur cet ordinateur uniquement (port ${port}).`);
+}
+
+async function setIaMode(mode) {
+  if (!_iaDisponible) return;
+  mode = mode === 'lecture' ? 'lecture' : 'off';
+  try {
+    if (mode === 'lecture') await iaActiverPont();
+    else { await iaNoyau().invoke('ia_desactiver'); iaAfficherStatut('Désactivé : aucune IA ne peut joindre Clio.'); }
+    if (mode === 'lecture') localStorage.setItem(IA_CLE, 'lecture'); else localStorage.removeItem(IA_CLE);
+    iaSyncCartes(mode);
+  } catch (e) {
+    iaAfficherStatut('Impossible de changer le connecteur : ' + String(e && e.message || e), true);
+    iaSyncCartes(iaModeEnregistre());
+  }
+}
+
+async function iaTraiter(req) {
+  const reponse = await iaExecuter(req, iaContexte());
+  try { await iaNoyau().invoke('ia_reponse', { id: String(req && req.id || ''), reponse }); }
+  catch (e) { console.warn('Connecteur IA : réponse non transmise', e); }
+}
+
+async function iaInitialiser() {
+  if (typeof SOUS_TAURI === 'undefined' || !SOUS_TAURI) return;
+  const noyau = iaNoyau();
+  if (!noyau || typeof noyau.Channel !== 'function') return;
+  try { _iaDisponible = await noyau.invoke('ia_disponible') === true; } catch { _iaDisponible = false; }
+  if (!_iaDisponible) return;   // Android, iOS : commande absente
+  const nav = document.getElementById('settings-nav-ia');
+  if (nav) nav.style.display = '';
+  await LIVRES_PRETS;           // ne rien servir avant que la bibliothèque soit chargée
+  const canal = new noyau.Channel();
+  // Une requête à la fois : deux traitements ne se croisent jamais.
+  canal.onmessage = req => { _iaFile = _iaFile.then(() => iaTraiter(req)).catch(() => {}); };
+  try { await noyau.invoke('ia_attacher', { canal }); }
+  catch (e) { iaAfficherStatut('Connecteur indisponible : ' + String(e && e.message || e), true); return; }
+  const mode = iaModeEnregistre();
+  iaSyncCartes(mode);
+  if (mode === 'lecture') {
+    try { await iaActiverPont(); }
+    catch (e) { iaAfficherStatut('Le connecteur n’a pas pu démarrer : ' + String(e && e.message || e), true); }
+  } else {
+    iaAfficherStatut('Désactivé : aucune IA ne peut joindre Clio.');
+  }
+}
+iaInitialiser();
 </script>
 </body>
 </html>

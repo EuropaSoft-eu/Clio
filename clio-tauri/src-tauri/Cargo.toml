@@ -25,6 +25,13 @@ serde_json = "1"
 tauri-plugin-dialog = "2.7.3"
 tauri-plugin-fs = "2.5.2"
 
+# Connecteur IA (MCP) — bureau uniquement. Sur Android, un port local serait
+# joignable par les autres applications : le pont n'y est même pas compilé.
+# Cahier des charges : docs/connecteur-mcp/CAHIER-DES-CHARGES.md, §3.2.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+clio-pont = { path = "pont" }
+tauri-plugin-single-instance = "2"
+
 
 # Les symboles de débogage pèsent ~250 Mo dans la bibliothèque native, ce qui
 # rendait l'APK de test intransférable (limite de 30 Mo à l'envoi, et autant de
