@@ -1328,6 +1328,37 @@ body::before {
 .dialog-btn-confirm.danger { background: var(--crimson); color: #fff; }
 .dialog-btn-confirm.danger:hover { background: #9a2020; }
 
+/* ── NOTES IA (distinctes des notes humaines) ── */
+.ia-note-btn {
+  background: transparent; border: none; cursor: pointer;
+  font-size: .75rem; padding: 0 .25rem; line-height: 1;
+  opacity: .5; filter: grayscale(1); transition: opacity .15s, filter .15s;
+}
+.ia-note-btn:hover, .ia-note-btn.has-note { opacity: 1; filter: none; }
+.ia-note-bloc {
+  margin: .35rem 0 .2rem; padding: .4rem .65rem;
+  border-left: 2px dashed rgba(var(--gold-rgb),.7);
+  background: rgba(var(--gold-rgb),.08); color: var(--ink-faint);
+  font-style: italic; font-size: .9rem; line-height: 1.5;
+  white-space: pre-wrap; cursor: pointer; border-radius: 0 2px 2px 0;
+}
+.ia-note-bloc:hover { background: rgba(var(--gold-rgb),.16); color: var(--ink); }
+.chap-ia-btn {
+  background: transparent; border: none; cursor: pointer;
+  font-size: .7rem; padding: 0 .2rem; line-height: 1; flex-shrink: 0;
+  opacity: .35; filter: grayscale(1); transition: opacity .15s;
+}
+.chapter-item:hover .chap-ia-btn, .chap-ia-btn.has-note { opacity: 1; filter: none; }
+.ia-note-box { max-width: 560px; }
+.ia-note-aide { font-size: .85rem; color: var(--ink-faint); margin: .2rem 0 .6rem; }
+.ia-note-texte {
+  width: 100%; min-height: 9rem; box-sizing: border-box; resize: vertical;
+  background: var(--parchment); border: 1px solid var(--parchment-dark); color: var(--ink);
+  font-family: 'Crimson Pro', serif; font-size: 1rem; line-height: 1.5;
+  padding: .5rem .7rem; outline: none; margin-bottom: 1.2rem;
+}
+.ia-note-texte:focus { border-color: var(--gold); }
+
 /* ── EXPORT ── */
 .export-overlay {
   display: none; position: fixed; inset: 0; z-index: 400;
@@ -4351,10 +4382,13 @@ function renderChapters(){
       <span class="chapter-name" title="${esc(ch.title)}">${esc(ch.title)}</span>
       <span class="chapter-words">${fmt(w)}</span>
       <button class="chap-type-btn" data-idx="${i}" title="Changer le type">⚙</button>
+      <button class="chap-ia-btn${ch.aiNote&&ch.aiNote.text?' has-note':''}" data-idx="${i}" title="Note IA du chapitre">🤖</button>
       <button class="chap-del-btn" data-idx="${i}" title="Supprimer">✕</button>`;
 
-    item.onclick=e=>{ if(e.target.closest('.drag-handle')||e.target.closest('.chap-del-btn')||e.target.closest('.chap-type-btn')) return; switchChap(i); };
-    item.ondblclick=e=>{ if(e.target.closest('.drag-handle')||e.target.closest('.chap-del-btn')||e.target.closest('.chap-type-btn')) return; renameChap(i,item); };
+    const estBouton = e => e.target.closest('.drag-handle')||e.target.closest('.chap-del-btn')||e.target.closest('.chap-type-btn')||e.target.closest('.chap-ia-btn');
+    item.onclick=e=>{ if(estBouton(e)) return; switchChap(i); };
+    item.ondblclick=e=>{ if(estBouton(e)) return; renameChap(i,item); };
+    item.querySelector('.chap-ia-btn').addEventListener('click',e=>{ e.stopPropagation(); noteIAOuvrir(ch, 'Chapitre : '+ch.title, ()=>{ renderChapters(); renderScenes(); }); });
     item.querySelector('.chap-del-btn').addEventListener('click',e=>{ e.stopPropagation(); deleteChapter(i); });
     item.querySelector('.chap-type-btn').addEventListener('click',e=>{ e.stopPropagation(); openTypePicker(i); });
 
@@ -4805,6 +4839,75 @@ function deleteBlock(sceneIdx, bid){
 }
 
 /* ── RENDER ── */
+/* ── Notes IA : affichage et édition (séparées des notes humaines) ── */
+const NOTE_IA_MAX = 20000;
+function noteIAElement(obj, libelle, apres){
+  const txt = obj && obj.aiNote && typeof obj.aiNote.text === 'string' ? obj.aiNote.text : '';
+  if(!txt.trim()) return null;
+  const d = document.createElement('div');
+  d.className = 'ia-note-bloc';
+  d.title = 'Note IA — cliquer pour modifier';
+  d.textContent = '🤖 ' + txt;
+  d.addEventListener('click', e => { e.stopPropagation(); noteIAOuvrir(obj, libelle, apres); });
+  return d;
+}
+function noteIAOuvrir(obj, libelle, apres){
+  let ov = document.getElementById('ia-note-overlay');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'ia-note-overlay';
+    ov.className = 'dialog-overlay';
+    ov.innerHTML = `
+      <div class="dialog-box ia-note-box">
+        <div class="dialog-icon">🤖</div>
+        <div class="dialog-title">Note IA</div>
+        <div class="dialog-msg ia-note-libelle"></div>
+        <p class="ia-note-aide">Note de l'assistant IA, séparée de vos notes personnelles. Un texte vide supprime la note.</p>
+        <textarea class="ia-note-texte" maxlength="${NOTE_IA_MAX}"></textarea>
+        <div class="dialog-actions">
+          <button class="dialog-btn dialog-btn-cancel" data-act="effacer">Supprimer la note</button>
+          <button class="dialog-btn dialog-btn-cancel" data-act="annuler">Annuler</button>
+          <button class="dialog-btn dialog-btn-confirm" data-act="enregistrer">Enregistrer</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if(e.target === ov) noteIAFermer(); });
+    ov.addEventListener('keydown', e => { if(e.key === 'Escape') noteIAFermer(); });
+    ov.querySelector('[data-act="annuler"]').onclick = noteIAFermer;
+    ov.querySelector('[data-act="effacer"]').onclick = () => noteIAValider('');
+    ov.querySelector('[data-act="enregistrer"]').onclick = () => noteIAValider(ov.querySelector('.ia-note-texte').value);
+  }
+  ov._cible = { obj, apres };
+  ov.querySelector('.ia-note-libelle').textContent = libelle;
+  const ta = ov.querySelector('.ia-note-texte');
+  ta.value = obj.aiNote && typeof obj.aiNote.text === 'string' ? obj.aiNote.text : '';
+  ov.classList.add('open');
+  ta.focus();
+}
+function noteIAFermer(){
+  const ov = document.getElementById('ia-note-overlay');
+  if(ov){ ov.classList.remove('open'); ov._cible = null; }
+}
+function noteIAValider(texte){
+  const ov = document.getElementById('ia-note-overlay');
+  const c = ov && ov._cible;
+  if(!c) return;
+  const t = String(texte || '').slice(0, NOTE_IA_MAX);
+  if(t.trim()) c.obj.aiNote = { text: t, updatedAt: new Date().toISOString(), by: 'auteur' };
+  else delete c.obj.aiNote;
+  noteIAFermer();
+  scheduleSave();
+  if(c.apres) c.apres();
+}
+function noteIAChapitreAfficher(container){
+  const book = books[currentBookIdx];
+  const ch = book && book.chapters && book.chapters[currentChapIdx];
+  if(!ch) return;
+  container.querySelector(':scope > .ia-note-bloc')?.remove();
+  const el = noteIAElement(ch, 'Chapitre : ' + ch.title, () => { renderChapters(); renderScenes(); });
+  if(el) container.prepend(el);
+}
+
 function renderScenes(){
   // Restaurer la barre de notes si elle avait été masquée par une section spéciale
   const noteResizer = document.getElementById('note-col-resizer');
@@ -4818,9 +4921,11 @@ function renderScenes(){
       <p>Ce chapitre est encore vide.</p>
       <button class="chapter-empty-btn" onclick="addScene()">＋ Première scène</button>
     </div>`;
+    noteIAChapitreAfficher(container);
     return;
   }
 
+  noteIAChapitreAfficher(container);
   scenes.forEach((scene, si)=>{
     const scW = scene.blocks.reduce((s,b)=>s+countW(b.text||''),0);
 
@@ -4835,6 +4940,7 @@ function renderScenes(){
       <div class="scene-drag-handle" title="Glisser la scène"><span></span><span></span><span></span></div>
       <input class="scene-title-input" placeholder="Titre de la scène (optionnel)…" value="${esc(scene.title||'')}" data-si="${si}" />
       <span class="scene-word-count">${scW?scW+' mot'+(scW>1?'s':''):''}</span>
+      <button class="ia-note-btn" title="Note IA de la scène">🤖</button>
       <button class="scene-add-block-btn" data-si="${si}" title="Ajouter un bloc à cette scène">＋ Bloc</button>
       <button class="scene-del-btn" data-si="${si}" title="Supprimer la scène">✕</button>`;
 
@@ -4849,6 +4955,18 @@ function renderScenes(){
     });
 
     sc.appendChild(header);
+
+    const libScene = () => 'Scène' + (scene.title ? ' : ' + scene.title : '');
+    const majScene = () => {
+      sc.querySelector(':scope > .ia-note-bloc')?.remove();
+      const el = noteIAElement(scene, libScene(), majScene);
+      if(el) header.after(el);
+      header.querySelector('.ia-note-btn').classList.toggle('has-note', !!el);
+    };
+    header.querySelector('.ia-note-btn').addEventListener('click', function(){
+      noteIAOuvrir(scene, libScene(), majScene);
+    });
+    majScene();
 
     /* ─ Scene body : blocks + note ─ */
     const body = document.createElement('div');
@@ -4896,9 +5014,23 @@ function renderScenes(){
           <textarea class="block-textarea" placeholder="Écrivez ici…" data-si="${si}" data-bid="${esc(block.id)}">${esc(block.text)}</textarea>
           <div class="block-meta">
             <span class="block-word-count" id="bwc-${esc(block.id)}">${wc?wc+' mot'+(wc>1?'s':''):''}</span>
-            <div class="block-accents">${dotsHTML}</div>
+            <div style="display:flex;align-items:center;gap:.5rem"><button class="ia-note-btn" title="Note IA du bloc">🤖</button><div class="block-accents">${dotsHTML}</div></div>
           </div>
         </div>`;
+
+      // Note IA du bloc (affichée au-dessus des métadonnées, éditable)
+      const libBloc = () => 'Bloc' + (block.title ? ' : ' + block.title : '');
+      const majBloc = () => {
+        card.querySelector('.ia-note-bloc')?.remove();
+        const el = noteIAElement(block, libBloc(), majBloc);
+        if(el) card.querySelector('.block-meta').before(el);
+        card.querySelector('.ia-note-btn').classList.toggle('has-note', !!el);
+      };
+      card.querySelector('.ia-note-btn').addEventListener('click', function(e){
+        e.stopPropagation();
+        noteIAOuvrir(block, libBloc(), majBloc);
+      });
+      majBloc();
 
       // title
       card.querySelector('.block-title-input').addEventListener('input', function(){

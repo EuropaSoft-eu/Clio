@@ -340,7 +340,7 @@ de recherche : à relire avant développement.
 | L3 — journal et annulation | Fait : état avant + empreinte après ; annulation LIFO ; refus si retouche ; journal dans IndexedDB (`clio-fs` v3, magasin `ia`), 100 actions max |
 | L4 — écriture | Partiel : création, modification, ajout, remplacement de passage. **Non fait** : suppression et déplacement de blocs, création et déplacement de chapitres et scènes, écriture des fiches personnages et lieux (pas d'identifiant) |
 | L5 — format 2.1 | Fait : `aiNote`, `ai/memoire.json`, assainissement, norme `FORMAT-CLIO.md` §4.3, §7, §14 |
-| L6 — notes et mémoire | Fait côté outils. **Non fait** : affichage des notes IA dans l'interface (elles ne sont visibles que par les outils) |
+| L6 — notes et mémoire | Fait : outils ; affichage et édition des notes IA dans l'interface (bloc, scène, chapitre ; zone distincte des notes humaines, §12.2). Non fait : note du livre (fiche) |
 | L7 — paquet .mcpb | Fait (`clio-mcp/clio-0.2.0.mcpb`, validé) |
 | L8 — `.clio` vivant sous Tauri | Non décidé, non fait |
 | Export « sans données IA » | Non fait |

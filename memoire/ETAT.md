@@ -1,4 +1,4 @@
-# État du projet — mis à jour le 2026-12-04 (soir)
+# État du projet — mis à jour le 2026-12-04 (nuit)
 
 ## Architecture constatée
 - **Tauri 2** (`clio-tauri/src-tauri`) + front JS vanilla monofichier `clio-tauri/src/index.html` (~9 450 lignes).
@@ -26,7 +26,8 @@
   - L6 : `clio_note_ia_ecrire`, `clio_memoire_ecrire`, `clio_lire_memoire`.
   - L7 : `clio-mcp/manifest.json`, `clio-mcp/clio-0.2.0.mcpb` (non versionné, `.gitignore`).
   - Version appli **1.1.0** (AppInfo, Cargo, package alignés).
-- **Reste** : suppression/déplacement de blocs, chapitres et scènes ; fiches ; affichage des notes IA ; export sans données IA ; L8 ; annulation hors ordre. Tests sur Clio lancé avec interface : à faire par Yoann.
+- **Fait ensuite** : affichage et édition des notes IA dans l'interface (bouton 🤖 sur bloc, scène, chapitre ; note affichée en zone pointillée dorée, distincte des notes humaines ; modale d'édition). Non testé à l'écran.
+- **Reste** : suppression/déplacement de blocs, chapitres et scènes ; fiches ; note IA du livre ; export sans données IA ; L8 ; annulation hors ordre. Tests sur Clio lancé avec interface : à faire par Yoann.
 
 ## Points de vigilance
 - Sécurité pont : `127.0.0.1:0`, authentification mutuelle HMAC, `Host` strict, refus `Origin`, interrupteur off = pas d'écoute, exclu d'Android à la compilation.

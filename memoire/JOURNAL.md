@@ -28,3 +28,12 @@
 - Corrigé dans le récapitulatif : WebSocket côté Rust (pas webview), IndexedDB fait foi (pas le `.clio`), annulation inexistante à construire.
 - Produit : `docs/connecteur-mcp/CAHIER-DES-CHARGES.md`, dossier `memoire/`.
 - En attente : validation des décisions §12.
+
+## 2026-12-04 — Affichage des notes IA
+- Demande : rendre visibles et modifiables les `aiNote` dans l'interface (décision §12.2 : zone distincte des notes humaines).
+- `clio-tauri/src/index.html` : bouton 🤖 sur chaque bloc (dans `.block-meta`), chaque scène (en-tête), chaque chapitre (liste) ; note affichée en `.ia-note-bloc` (bloc et scène : sous l'en-tête/au-dessus des métadonnées ; chapitre : en tête de l'éditeur) ; modale `#ia-note-overlay` (enregistrer / supprimer / annuler ; vide = suppression). Écriture `aiNote = {text, updatedAt, by:'auteur'}`, puis `scheduleSave()`.
+- Fonctions : `noteIAElement`, `noteIAOuvrir`, `noteIAValider`, `noteIAFermer`, `noteIAChapitreAfficher`.
+- Tests : `npm test` vert (51). Syntaxe des scripts vérifiée. Pas de test d'interface (aucun écran dans le conteneur).
+- Non fait : note IA du livre ; test à l'écran à faire par Yoann.
+- Version non changée (1.1.0) : à décider.
+
