@@ -1,0 +1,78 @@
+# clio-mcp — connecteur IA de Clio
+
+Serveur MCP local qui permet à une IA (Claude Desktop, Claude Code, LM Studio,
+Mistral Vibe, GitHub Copilot…) de **lire** les livres ouverts dans Clio.
+Version 0.1 : **lecture seule**, rien n'est modifié.
+
+Tout reste sur l'ordinateur : clio-mcp parle à Clio par un canal local
+protégé (voir `docs/connecteur-mcp/CAHIER-DES-CHARGES.md`, §3).
+
+## Prérequis
+
+- Clio pour ordinateur (Windows, macOS, Linux) avec le connecteur, ouvert.
+- Dans Clio : **Réglages › Connecteur IA › Lecture seule**.
+- Node.js 20 ou plus récent (inutile pour une future extension `.mcpb` de Claude Desktop, qui embarque Node).
+
+## Installation (développement)
+
+```bash
+cd clio-mcp
+npm install
+npm run build
+```
+
+## Déclaration dans Claude Desktop
+
+Fichier `claude_desktop_config.json` (Claude Desktop › Réglages › Développeur › Modifier la configuration) :
+
+```json
+{
+  "mcpServers": {
+    "clio": {
+      "command": "node",
+      "args": ["/chemin/complet/vers/Clio/clio-mcp/dist/index.js"]
+    }
+  }
+}
+```
+
+Sous Windows, écrire le chemin avec des `\\` : `"C:\\Users\\...\\clio-mcp\\dist\\index.js"`.
+Redémarrer Claude Desktop.
+
+## Déclaration dans Claude Code
+
+```bash
+claude mcp add clio -- node /chemin/complet/vers/Clio/clio-mcp/dist/index.js
+```
+
+## Outils
+
+| Outil | Rôle |
+|---|---|
+| `clio_etat` | Vue courante, livre et chapitre ouverts |
+| `clio_lister_livres` | Bibliothèque |
+| `clio_structure` | Arborescence d'un livre, sans le texte |
+| `clio_lire_chapitre` / `clio_lire_scene` | Texte paginé |
+| `clio_lire_bloc` | Un bloc |
+| `clio_lire_entites` | Fiches personnages ou lieux |
+| `clio_rechercher` | Recherche sans accents ni majuscules |
+
+## Fichier de connexion
+
+Clio écrit `ia-pont.json` (port, pid, clé) dans son dossier de données à
+l'activation, et l'efface à la désactivation ou à la fermeture :
+
+| Système | Emplacement |
+|---|---|
+| Windows | `%APPDATA%\eu.europasoft.clio\ia-pont.json` |
+| macOS | `~/Library/Application Support/eu.europasoft.clio/ia-pont.json` |
+| Linux | `~/.local/share/eu.europasoft.clio/ia-pont.json` |
+
+Variable `CLIO_PONT_FICHIER` : autre emplacement (tests).
+
+## Tests
+
+```bash
+(cd ../clio-tauri/src-tauri/pont && cargo test && cargo build --example faux_clio)
+npm test
+```

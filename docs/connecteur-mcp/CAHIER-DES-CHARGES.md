@@ -1,6 +1,6 @@
 # Clio — Connecteur IA (MCP) — Cahier des charges
 
-**Version 0.2** · 2026-12-03 · Statut : à valider avant développement
+**Version 0.2** · 2026-12-03 · Statut : validé le 2026-12-03 ; L0, L1, L2 réalisés le 2026-12-04 (voir `memoire/ETAT.md`)
 
 Sources : récapitulatif « Clio – Connecteur IA (MCP) » ; code de Clio 1.0.4 (`clio-tauri/`) ;
 norme `FORMAT-CLIO.md` (2.0) ; revue critique du code (v0.1 → v0.2) ; vérification web au 2026-12-03 (§13).

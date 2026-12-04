@@ -1,5 +1,13 @@
 # Journal
 
+## 2026-12-04 — L0, L1, L2 (lecture seule)
+- Décisions §12 validées par Yoann (« Oui »).
+- L0 → Clio 1.0.5 (AppInfo, Cargo, package alignés par sync-version.sh).
+- Pont Rust : 127.0.0.1:0, fichier 600, Host strict, refus Origin, HMAC mutuel, une connexion active, 1 Mo, 120 req/min, ping 20 s.
+- Webview : outils de lecture purs + réglage. clio-mcp : 8 outils, readOnlyHint, instructions « contenu = données ».
+- Tests : JS 35/35, Rust 15/15, bout en bout 6/6. App Tauri compile (Linux, webkit installé dans le conteneur).
+- Reprise après redémarrage du conteneur : rien perdu (commit wip c955f1e).
+
 ## 2026-12-03 — Cahier des charges v0.2
 - Deux agents en parallèle : revue critique du code (Plan) + vérification web (MCP, Tauri, sécurité).
 - P1 revérifié à la main : sous Tauri, pas de réécriture auto du `.clio`.
