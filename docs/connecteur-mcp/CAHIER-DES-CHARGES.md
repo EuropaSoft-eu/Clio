@@ -1,6 +1,6 @@
 # Clio — Connecteur IA (MCP) — Cahier des charges
 
-**Version 0.2** · 2026-12-03 · Statut : validé le 2026-12-03 ; L0, L1, L2 réalisés le 2026-12-04 (voir `memoire/ETAT.md`)
+**Version 0.2** · 2026-12-03 · Statut : validé le 2026-12-03 ; L0 à L7 réalisés le 2026-12-04, sauf points listés dans `memoire/ETAT.md` (voir §13 de ce fichier)
 
 Sources : récapitulatif « Clio – Connecteur IA (MCP) » ; code de Clio 1.0.4 (`clio-tauri/`) ;
 norme `FORMAT-CLIO.md` (2.0) ; revue critique du code (v0.1 → v0.2) ; vérification web au 2026-12-03 (§13).
@@ -329,3 +329,21 @@ manuelle par l'utilisateur. [F] Le répertoire officiel de Claude n'accepte plus
 
 Plusieurs pages (Mistral, Microsoft, VS Code, OWASP MCP) n'ont été lues qu'en extrait de moteur
 de recherche : à relire avant développement.
+
+## 14. Réalisation (2026-12-04)
+
+| Élément | État |
+|---|---|
+| L0 — avertissement format plus récent | Fait (Clio 1.0.5) |
+| L1 — pont sécurisé, lecture | Fait (crate `clio-pont`, 15 tests Rust ; module JS, 51 tests) |
+| L2 — clio-mcp, lecture | Fait (6 tests bout en bout avec le vrai pont) |
+| L3 — journal et annulation | Fait : état avant + empreinte après ; annulation LIFO ; refus si retouche ; journal dans IndexedDB (`clio-fs` v3, magasin `ia`), 100 actions max |
+| L4 — écriture | Partiel : création, modification, ajout, remplacement de passage. **Non fait** : suppression et déplacement de blocs, création et déplacement de chapitres et scènes, écriture des fiches personnages et lieux (pas d'identifiant) |
+| L5 — format 2.1 | Fait : `aiNote`, `ai/memoire.json`, assainissement, norme `FORMAT-CLIO.md` §4.3, §7, §14 |
+| L6 — notes et mémoire | Fait côté outils. **Non fait** : affichage des notes IA dans l'interface (elles ne sont visibles que par les outils) |
+| L7 — paquet .mcpb | Fait (`clio-mcp/clio-0.2.0.mcpb`, validé) |
+| L8 — `.clio` vivant sous Tauri | Non décidé, non fait |
+| Export « sans données IA » | Non fait |
+| Annulation isolée (hors ordre) | Non fait : LIFO seulement |
+
+Points non vérifiés sur machine réelle : l'interface Clio lancée avec la webview (liaison `Channel`), Windows, macOS, Android (compilation).

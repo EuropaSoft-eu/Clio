@@ -1,6 +1,6 @@
 # Le format `.clio` — norme
 
-**Version du format : 2.0** · Établi par EuropaSoft · Dernière révision : 2026-09-13
+**Version du format : 2.1** · Établi par EuropaSoft · Dernière révision : 2026-09-13
 
 Ce document décrit le format de fichier `.clio` de façon autonome. Il suffit à
 écrire un lecteur ou un producteur de `.clio` sans disposer du code de Clio.
@@ -83,6 +83,8 @@ foi, `manifest.json` compris.
 │   ├── ch-001.json
 │   ├── ch-002.json
 │   └── ch-NNN.json
+├── ai/                           (facultatif, format 2.1)
+│   └── memoire.json              (mémoire du livre, §4.3)
 └── images/                       (facultatif)
     ├── <imageId>.<ext>
     └── …
@@ -94,10 +96,24 @@ foi, `manifest.json` compris.
 | `book.json` | Le livre **sans** ses chapitres | oui |
 | `chapters/ch-NNN.json` | Un chapitre par fichier, dans l'ordre du livre | oui, ≥ 1 |
 | `images/` | Les binaires des images, extraits des blocs | non |
+| `ai/memoire.json` | Mémoire du livre écrite par l'IA (§4.3) | non (2.1) |
 
 Aucun autre fichier n'est défini. Un lecteur **ignore** les entrées qu'il ne
 connaît pas plutôt que de rejeter l'archive : cela réserve la place à des
 extensions futures.
+
+### 4.3 Mémoire IA — `ai/memoire.json` (format 2.1)
+
+Présent seulement si l'IA a écrit une mémoire du livre. Ne figure jamais dans
+`book.json`. Objet JSON :
+
+```jsonc
+{ "formatMemoire": "1", "updatedAt": "…", "avancement": "", "style": "",
+  "decisions": [ { "date": "…", "texte": "…" } ], "aFaire": [ "…" ] }
+```
+
+Un lecteur qui ne connaît pas le fichier l'ignore (§4). Un fichier illisible est
+ignoré sans refuser le livre.
 
 ### 4.1 Nommage des chapitres
 
@@ -122,7 +138,7 @@ partie du type MIME située **après la barre oblique** : `image/jpeg` → `jpeg
 {
   "app": "Clio",
   "version": "1.1.0",
-  "format": "2.0",
+  "format": "2.1",
   "created": "2026-04-27T10:00:00.000Z",
   "saved": "2026-08-30T09:41:12.512Z"
 }
@@ -178,6 +194,7 @@ n'a aucun sens dans un fichier).
 | `desc` | chaîne | `""` | |
 | `goal` | entier | `80000` | Objectif de mots |
 | `locked` | booléen | `false` | Un livre verrouillé ne peut être modifié par aucun chemin |
+| `aiMemoire` | objet | absent | Mémoire IA du livre (format 2.1). Stockée dans `ai/memoire.json`, jamais dans `book.json` (§4.3) |
 | `status` | chaîne | `"encours"` | Rayon de la bibliothèque : `"brouillon"`, `"encours"` ou `"termine"`. Facultatif (absent avant Clio 1.0.3). Le verrou fait foi : `locked: true` vaut `"termine"` ; `"termine"` sans verrou est lu `"encours"`. Toute autre valeur est ignorée |
 | `bookFormat` | chaîne | `"roman"` | Détermine la pagination estimée |
 | `createdAt` | ISO 8601 | — | |
@@ -202,6 +219,12 @@ n'a aucun sens dans un fichier).
 
 Un chapitre écrit en format 2.0 porte **toujours** `scenes` et **jamais**
 `blocks`. Le champ `blocks` est un héritage du format 1.0 — cf. §10.
+
+**Notes IA (2.1)** — champ facultatif `aiNote`, présent sur le livre, un chapitre,
+une scène ou un bloc. Objet `{ "text", "updatedAt", "by" }` : `text` ≤ 20 000 caractères,
+`updatedAt` ISO 8601 (ou vide), `by` ≤ 40 caractères. Distinct des notes humaines
+(`note`, `notes`) : l'auteur les voit et les corrige, mais elles ne se mélangent pas.
+Un `aiNote` qui n'a pas cette forme est retiré à la lecture.
 
 ### 7.3 Scène
 
@@ -404,6 +427,7 @@ Un `.clio` contient **l'œuvre**, rien de l'environnement de travail.
 |---|---|
 | **1.0** | Chapitre → blocs. Pas de scènes. |
 | **2.0** | Introduction de la scène : chapitre → scènes → blocs. Migration automatique et sans perte depuis 1.0. |
+| **2.1** | Notes IA (`aiNote`) sur livre, chapitre, scène, bloc ; mémoire du livre dans `ai/memoire.json`. Un lecteur 2.0 ouvre le fichier, conserve les `aiNote`, mais perd `ai/memoire.json` s'il réenregistre. Les versions 1.0.5 et antérieures avertissent à l'ouverture. |
 
 Un lecteur de 2.0 lit les archives 1.0. Un lecteur de 1.0 ne lit pas les
 archives 2.0.

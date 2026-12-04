@@ -158,7 +158,7 @@ test("l'archive suit FORMAT-CLIO (§4, §5, §11)", async () => {
 
   const manifeste = JSON.parse(await zip.file('manifest.json').async('string'));
   assert.equal(manifeste.app, 'Clio');
-  assert.equal(manifeste.format, '2.0');
+  assert.equal(manifeste.format, '2.1');
   assert.equal(manifeste.version, APP_INFO.version);
 
   const livre = JSON.parse(await zip.file('book.json').async('string'));

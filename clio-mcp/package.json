@@ -1,6 +1,6 @@
 {
   "name": "clio-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Serveur MCP local reliant une IA à l'application Clio (lecture seule)",
   "private": true,
   "type": "module",

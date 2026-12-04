@@ -1,5 +1,11 @@
 # Journal
 
+## 2026-12-04 (soir) — L3 à L7, Clio 1.1.0
+- « Fais tout ça » : écriture, annulation, format 2.1, notes et mémoire, .mcpb.
+- Bugs trouvés par les tests et corrigés : `assainirLivreImporte` plantait si la mémoire n'avait pas `style` ; `bloc_creer` vérifiait la version avant la validation des paramètres.
+- Tests : Rust 15, JS 51, clio-mcp 6 (bout en bout). Norme 2.1 publiée (§4.3, §7, §14).
+- Non fait : suppression/déplacement, chapitres et scènes, fiches, affichage des notes IA, export sans IA, L8.
+
 ## 2026-12-04 — L0, L1, L2 (lecture seule)
 - Décisions §12 validées par Yoann (« Oui »).
 - L0 → Clio 1.0.5 (AppInfo, Cargo, package alignés par sync-version.sh).

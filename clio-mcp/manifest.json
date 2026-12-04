@@ -1,0 +1,23 @@
+{
+  "manifest_version": "0.3",
+  "name": "clio",
+  "display_name": "Clio",
+  "version": "0.2.0",
+  "description": "Permet à Claude de lire vos livres ouverts dans Clio, et d'y écrire si vous l'autorisez.",
+  "long_description": "Clio est un atelier d'écriture pour ordinateur. Cette extension relie Claude à Clio sur votre ordinateur uniquement : rien ne transite par un serveur extérieur entre Clio et l'extension. Dans Clio, Réglages › Connecteur IA, vous choisissez : désactivé (par défaut), lecture seule, ou lecture et écriture. Chaque action de Claude est annulable.",
+  "author": { "name": "EuropaSoft", "url": "https://www.europasoft.eu" },
+  "license": "LicenseRef-Proprietary",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {}
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20" }
+  }
+}

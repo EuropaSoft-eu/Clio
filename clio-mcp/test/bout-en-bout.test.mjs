@@ -36,9 +36,13 @@ test('les outils de lecture sont exposés, annotés lecture seule', async () => 
   const c = await client();
   const { tools } = await c.listTools();
   const noms = tools.map(t => t.name).sort();
-  assert.deepEqual(noms, ['clio_etat', 'clio_lire_bloc', 'clio_lire_chapitre', 'clio_lire_entites',
-    'clio_lire_scene', 'clio_lister_livres', 'clio_rechercher', 'clio_structure']);
-  assert.ok(tools.every(t => t.annotations?.readOnlyHint === true));
+  assert.deepEqual(noms, ['clio_annuler', 'clio_bloc_ajouter_texte', 'clio_bloc_creer', 'clio_bloc_modifier',
+    'clio_bloc_remplacer_extrait', 'clio_etat', 'clio_lire_bloc', 'clio_lire_chapitre', 'clio_lire_entites',
+    'clio_lire_memoire', 'clio_lire_scene', 'clio_lister_livres', 'clio_memoire_ecrire', 'clio_note_ia_ecrire',
+    'clio_rechercher', 'clio_structure']);
+  const ecriture = tools.filter(t => t.annotations?.readOnlyHint === false).map(t => t.name);
+  assert.equal(ecriture.length, 7);
+  assert.ok(tools.filter(t => !ecriture.includes(t.name)).every(t => t.annotations?.readOnlyHint === true));
   await c.close();
 });
 

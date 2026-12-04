@@ -1,6 +1,6 @@
 {
   "appName": "Clio",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "company": "EuropaSoft",
   "developer": "Yoann CRAMATTE",
   "website": "https://www.europasoft.eu",
@@ -8,6 +8,17 @@
   "copyright": "© 2026 EuropaSoft — Tous droits réservés",
   "description": "Clio est un environnement d'écriture conçu pour les auteurs qui pensent par fragments — scènes, idées, dialogues — avant de les assembler en œuvre. Chaque chapitre est un espace de travail vivant, réorganisable à volonté.",
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-04",
+      "changes": [
+        "Connecteur IA (bureau) : une IA de votre ordinateur peut lire vos livres (structure, textes, notes, fiches, recherche)",
+        "Réglage « Connecteur IA » : Désactivé, Lecture seule, ou Lecture et écriture ; désactivé par défaut",
+        "Écriture par l'IA : création et modification de blocs, notes IA et mémoire du livre, sur le livre ouvert uniquement, jamais sur un livre verrouillé",
+        "Chaque action de l'IA est journalisée et annulable depuis Réglages › Connecteur IA",
+        "Format .clio 2.1 : notes IA par élément, mémoire du livre dans ai/memoire.json ; les versions 2.0 restent lisibles"
+      ]
+    },
     {
       "version": "1.0.5",
       "date": "2026-12-03",
