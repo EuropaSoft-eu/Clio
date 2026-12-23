@@ -3247,6 +3247,7 @@ body::before {
     <div class="modal-field"><label class="modal-label">Genre littéraire</label><select class="modal-select" id="new-genre"><option>Roman</option><option>Nouvelle</option><option>Science-Fiction</option><option>Fantasy</option><option>Thriller</option><option>Policier</option><option>Horreur</option><option>Romance</option><option>Biographie</option><option>Essai</option><option>Conte</option><option>Poésie</option></select></div>
     <div class="modal-field"><label class="modal-label">Objectif (mots)</label><input class="modal-input" id="new-goal" type="number" placeholder="Ex : 80000" value="80000" /></div>
     <div class="modal-field"><label class="modal-label">Résumé (optionnel)</label><textarea class="modal-input" id="new-desc" rows="3" placeholder="De quoi parle ce livre ?"></textarea></div>
+    <div class="modal-field"><label class="modal-label">Où enregistrer ce livre ?</label><select class="modal-select" id="new-stockage"><option value="local">Sur cet appareil seulement</option><option value="cloud" disabled>Espace en ligne (bientôt disponible)</option></select><div class="modal-label" style="opacity:.7;margin-top:.35rem">Un livre enregistré sur cet appareil n'apparaîtra pas sur vos autres appareils.</div></div>
     <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()">Annuler</button><button class="btn-create" onclick="createBook()">Créer l'œuvre →</button></div>
   </div>
 </div>
@@ -3707,6 +3708,7 @@ function createBook(){
     genre:document.getElementById('new-genre').value, desc:document.getElementById('new-desc').value.trim(),
     createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(),
     status:'brouillon',   // un livre commence au rayon des brouillons
+    stockage: document.getElementById('new-stockage').value === 'cloud' ? 'cloud' : 'local',
     chapters:[{id:uid(),title:'Chapitre 1',notes:'',blocks:[{id:uid(),title:'',text:'',accentIdx:0}]}],
     characters:[], places:[], goal: parseInt(document.getElementById('new-goal').value)||80000 };
   books.unshift(book); saveBooks(); renderBooks(); closeModal();

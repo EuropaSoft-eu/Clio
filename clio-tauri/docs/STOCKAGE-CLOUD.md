@@ -1,0 +1,122 @@
+# Clio — Stockage des livres : cahier des charges (phase 1)
+
+Statut : **proposition à valider**. Aucune ligne de code n'est écrite à ce stade.
+
+## 1. Contexte
+
+Aujourd'hui, Clio est local : chaque livre est un fichier `.clio` sur l'appareil, et le stockage navigateur (IndexedDB) sert de copie de travail. Un livre commencé sur un appareil n'est pas visible sur un autre.
+
+L'objectif est de permettre à l'auteur de travailler sur plusieurs appareils et systèmes (Mac, Windows, Linux, Android, web, PWA), en choisissant où chaque livre est stocké. Clio ne stocke aucune donnée de livre sur ses propres serveurs : le livre reste chez l'utilisateur, soit sur son appareil, soit dans son propre espace cloud.
+
+## 2. Principes
+
+1. **Le choix se fait par livre, à la création.** Il n'existe pas de réglage de stockage « par compte ».
+2. **Deux options exclusives à la création** :
+   - **Sur cet appareil seulement** : le livre n'existe que sur cet appareil. L'app affiche un avertissement : il n'apparaîtra pas sur les autres appareils.
+   - **Sur un espace en ligne** : l'utilisateur choisit un fournisseur (Google Drive, Microsoft OneDrive en phase 1). Le livre est enregistré dans le dossier `Clio/` de ce fournisseur.
+3. **Le fournisseur est un détail d'implémentation pour l'utilisateur.** L'app parle de « espace en ligne », nommé par le fournisseur choisi.
+4. **Le choix est mémorisé par appareil** pour les créations suivantes, mais chaque livre garde son propre emplacement.
+5. **Clio n'héberge rien.** Le client OAuth (identifiant de l'app) est enregistré par EuropaSoft chez chaque fournisseur ; les données vont dans l'espace de l'utilisateur.
+
+## 3. Périmètre de la phase 1
+
+**Inclus**
+- Création d'un livre avec le choix « local » ou « Google Drive » / « OneDrive ».
+- Connexion OAuth à Google Drive et Microsoft OneDrive, sur web / PWA, Mac, Windows, Linux et Android.
+- Liste des livres présents dans le dossier `Clio/` du fournisseur connecté.
+- Ouverture, édition et sauvegarde d'un livre cloud.
+- Statut visible sur chaque livre (voir §6).
+- Action « Envoyer vers le cloud » et « Garder seulement sur cet appareil » pour un livre existant.
+- Copie locale comme cache et mode hors ligne.
+
+**Hors périmètre (phases suivantes)**
+- WebDAV (Infomaniak kDrive, Nextcloud, NAS) : phase 2.
+- iCloud / Apple (réservé aux Mac, passe par CloudKit JS et un compte Apple Developer) : phase 3.
+- Proton Drive : pas d'accès public stable à ce jour, à vérifier avant toute promesse.
+- Fusion automatique de deux versions d'un même livre.
+- Partage entre utilisateurs, collaboration en temps réel.
+
+## 4. Modèle de données
+
+- Chaque livre a un **identifiant unique** (UUID), écrit dans le fichier `.clio`. Le titre n'est jamais utilisé comme identifiant.
+- Le fichier `.clio` reste le format d'export et de sauvegarde manuelle (voir `FORMAT-CLIO.md`).
+- L'app tient, par appareil, une table `livres` : UUID, titre, emplacement (`local` ou identifiant du fournisseur), date de dernière synchro, état de synchro.
+- **L'emplacement d'un livre est propre à l'appareil** : le même livre peut être `local` sur le téléphone et `Google Drive` sur le Mac, si l'utilisateur l'a décidé ainsi. Le cas normal est un seul emplacement cloud pour un livre partagé.
+
+## 5. Dossier cloud `Clio/`
+
+- **Google Drive** : dossier `Clio/` à la racine de « Mon Drive », créé par l'app. Périmètre OAuth `drive.file` : l'app ne voit que les fichiers qu'elle a créés ou ouverts. Le dossier est visible dans l'interface Drive.
+- **OneDrive** : dossier d'application visible (Applications/Clio), accès par `Files.ReadWrite.AppFolder`.
+- **Nom de fichier** : `Clio/<uuid>.clio`. Le titre est lu dans le fichier, pas dans le nom.
+- **Liste** : au démarrage, l'app liste le dossier pour afficher les livres présents, y compris ceux créés depuis un autre appareil.
+- **Livre introuvable** (supprimé ou déplacé dans le fournisseur) : l'app affiche « Livre introuvable dans l'espace en ligne » et propose de le retirer de la liste ou de le réenregistrer depuis la copie locale si elle existe. Elle ne supprime jamais la copie locale automatiquement.
+
+## 6. Connexion et stockage
+
+- **Connexion** : OAuth 2.0 avec PKCE, sans secret côté app. Le navigateur système ouvre la fenêtre de connexion ; l'app reçoit le jeton par redirection (lien profond sur Android et desktop, loopback sur Linux et Windows à valider).
+- **Jetons** : stockés par le système quand il le permet (trousseau macOS, Credential Manager Windows, Secret Service Linux, stockage chiffré Android). Sur le web, jeton de session court, sans stockage durable en clair.
+- **Déconnexion** : retire le jeton de l'appareil. Ne supprime rien chez le fournisseur.
+
+## 7. Statut des livres
+
+Chaque livre affiche un statut, lisible d'un coup d'œil :
+
+| Statut | Sens |
+|---|---|
+| **Sur cet appareil** | Local seulement. Visible uniquement ici. |
+| **Synchronisé** | Cloud, à jour. Date de dernière synchro. |
+| **En attente** | Modifié hors ligne, synchro à faire au retour du réseau. |
+| **Conflit** | Deux versions divergentes. Action demandée à l'utilisateur. |
+| **Introuvable** | Le fichier a disparu côté fournisseur. |
+| **Compte absent** | Livre dans un espace dont cet appareil n'est pas connecté. |
+
+## 8. Synchronisation et conflits
+
+- **Lecture** : à l'ouverture, la version cloud est comparée à la copie locale (date et identifiant de version).
+- **Écriture** : chaque sauvegarde écrit la copie locale immédiatement, puis tente l'envoi au cloud. Si le réseau manque, le livre passe en « En attente ».
+- **Politique de conflit (phase 1)** : ne jamais écraser silencieusement. Si deux versions divergent, l'app garde les deux, crée une copie « (conflit <date> <appareil>) » et signale le problème. La fusion automatique est reportée.
+- **Verrou léger** : si le livre est ouvert sur un autre appareil connecté, un avertissement s'affiche. L'édition reste possible.
+
+## 9. Hors ligne et copie locale
+
+- La copie locale (IndexedDB ou fichier selon la plateforme) est toujours tenue à jour pour les livres cloud. Elle permet de travailler sans réseau, par exemple en dictée sur le téléphone.
+- Un livre local seul n'a pas de sauvegarde distante. Il faut l'expliquer dans l'interface et dans l'aide.
+- La copie locale peut disparaître si l'utilisateur vide le stockage du navigateur ou désinstalle l'app. L'aide doit le dire.
+
+## 10. Plateformes
+
+| Plateforme | Connexion | Stockage local | Build |
+|---|---|---|---|
+| Web / PWA | Navigateur, PKCE | IndexedDB | `build-web.sh` |
+| Mac | Navigateur système, lien profond | Système de fichiers | `npx tauri build` sur le Mac |
+| Windows | Navigateur système, loopback à valider | Système de fichiers | CI GitHub (`windows-latest`) |
+| Linux | Navigateur système, loopback à valider | Système de fichiers | CI GitHub (`ubuntu-latest`) |
+| Android | Navigateur système, lien profond | Stockage de l'app | `build-android.sh` |
+
+Tauri ne compile pas pour Linux ou Windows depuis un Mac : voir `docs/PLATEFORMES.md`. La CI GitHub est la voie retenue.
+
+## 11. Critères d'acceptation (phase 1)
+
+1. À la création, l'utilisateur choisit « local » ou un fournisseur ; le choix est enregistré pour l'appareil.
+2. Un livre créé sur Google Drive depuis la tablette apparaît dans `Clio/` du Drive, et s'ouvre depuis un Mac connecté au même compte.
+3. Un livre local seul n'apparaît pas sur un autre appareil, et l'interface l'indique.
+4. Une modification faite hors ligne est conservée et envoyée au retour du réseau.
+5. Deux versions divergentes ne s'écrasent jamais ; un conflit est signalé et les deux versions sont conservées.
+6. Un livre supprimé côté fournisseur est signalé « Introuvable », sans suppression de la copie locale.
+7. La déconnexion supprime le jeton de l'appareil et rien d'autre.
+8. Les deux chemins (web et app Tauri) sont testés sur chaque plateforme du §10 avant livraison. Les étapes non testées sont signalées comme telles.
+
+## 12. Décisions à valider
+
+1. **Politique de conflit** : garder les deux versions (recommandé) ou demander à chaque fois ?
+2. **Livre local déjà existant à la première connexion** : proposer de l'envoyer vers le cloud, ou le laisser local ?
+3. **Nom du dossier** : `Clio/` (recommandé) ou un nom plus long ?
+4. **Phase 1 limitée à Google Drive**, avec OneDrive en seconde étape, ou les deux d'un coup ?
+
+## 13. Risques
+
+- **Vérification Google** : les scopes sont non sensibles, mais une vérification d'app reste à prévoir avant ouverture à un large public.
+- **Drive ou OneDrive supprimé par l'utilisateur** : perte possible si la copie locale a disparu. L'aide doit l'expliquer.
+- **Taille des livres** (1 à 2 Go visés) : un Drive gratuit de 15 Go limite le nombre de livres. Le découpage en blocs est à étudier après la phase 1.
+- **Redirection OAuth sur Linux et Windows** : à valider sur machine réelle, pas seulement en CI.
+- **RGPD** : les livres sont dans l'espace de l'utilisateur, Clio n'en est pas hébergeur. La politique de confidentialité (`confidentialite.html`) doit le dire clairement.
