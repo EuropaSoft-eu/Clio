@@ -17,7 +17,8 @@ DEST="${1:-../web}/Clio"
 # ceux du journal viennent après.
 VERSION="$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' src/AppInfo.json | head -1)"
 ./sync-version.sh
-BUILD="$(sed -n 's/.*build: *"\([^"]*\)".*/\1/p' src/index.html | head -1)"
+# Empreinte du contenu : deux publications de la même version restent distinctes.
+BUILD="$(cd src && find . -type f ! -name .DS_Store | LC_ALL=C sort | xargs shasum | shasum | cut -c1-10)"
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
