@@ -215,3 +215,45 @@ test('la carte ne dit « Enregistré » que si Google a la dernière version', a
   la.stockage = 'local';
   assert.equal(libelleCloud(la), 'Sur cet appareil seulement');
 });
+
+test('Clio resté ouvert : reçoit la version écrite ailleurs, l’annonce et garde le chapitre ouvert', async () => {
+  const { a, b, lb } = await deuxAppareils(), e = a.exporte;
+  e.retenirJeton(jetonRecu(e));
+  e.openBook(0);
+  lb.chapters.unshift({ id: 'c0', title: 'Prologue', notes: '', scenes: [] });
+  await envoyer(b);
+
+  const verif = e.surveillerLivres(true), page = e.elements['page-workspace'];
+  assert.equal(page.inert, true, 'l’écriture attend la vérification');
+  await verif;
+  assert.equal(page.inert, false);
+  assert.equal(e.books.length, 1);
+  assert.equal(e.books[0].chapters.length, 2);
+  assert.equal(e.chapitre(), 1, 'toujours dans « Chapitre 1 »');
+  assert.match(e.elements['avis-cloud-texte'].textContent, /Le Phare.*autre appareil/);
+  assert.equal(e.elements['avis-cloud'].hidden, false);
+});
+
+test('après une veille, la première frappe attend la vérification ; ensuite elle passe', async () => {
+  const { a } = await deuxAppareils(), e = a.exporte;
+  e.retenirJeton(jetonRecu(e));
+  e.openBook(0);
+  let retenues = 0;
+  const frappe = { preventDefault() { retenues++; } };
+  e.avantFrappe(frappe);
+  assert.equal(retenues, 0);
+  e.vieillir(8 * 3600000);
+  e.avantFrappe(frappe);
+  e.avantFrappe(frappe);
+  assert.equal(retenues, 1);
+});
+
+test('hors ligne, la vérification rend la main et ne touche à rien', async () => {
+  const { d, a, la } = await deuxAppareils(), e = a.exporte;
+  e.retenirJeton(jetonRecu(e));
+  e.openBook(0);
+  d.couper(true);
+  await e.surveillerLivres(true);
+  assert.equal(e.elements['page-workspace'].inert, false);
+  assert.equal(e.books[0], la);
+});

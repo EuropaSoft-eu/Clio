@@ -122,9 +122,10 @@ export function chargerCloud({ fetch, localStorage = fauxLocalStorage(), tauriIn
      const SOUS_TAURI = ${!!tauriInvoke}, LIVRES_PRETS = Promise.resolve(); let books = [], currentBookIdx = -1;
      const location = { protocol: 'https:' }, navigator = { onLine: true };
      const elements = {};
-     const document = { getElementById: id => elements[id] ??= { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, setAttribute() {} },
+     const document = { getElementById: id => elements[id] ??= { classList: { add() {}, remove() {}, toggle() {}, contains: c => c === 'active' && id === 'page-workspace' }, style: {}, setAttribute() {} },
        createElement: () => ({}), head: { appendChild() {} } };
      function saveBooks() {} function renderBooks() {} function openBook(i) { currentBookIdx = i; }
+     let currentChapIdx = 0; function renderChapters() {} function loadChap() {} function renderCharacters() {} function renderPlaces() {} function updateAllStats() {}
      function setStatusSaved() {} function showConfirm() {}`,
     extraireLigne('const ACCENTS = '),
     extraireLigne('const esc='),
@@ -133,7 +134,7 @@ export function chargerCloud({ fetch, localStorage = fauxLocalStorage(), tauriIn
                   '/* ── Écrire un blob dans un FileHandle ── */'),
     extraireEntre('/* ═══════════════════ ESPACE EN LIGNE', '/* ═══════════════════ FIN ESPACE EN LIGNE'),
     `${jeton ? "_jetonGoogle = { valeur: 'jeton', expire: Infinity };" : ''}
-     ({ books, elements, retenirJeton, deconnecterGoogle, reprendreCompte, jetonGoogle, marquerAEnvoyer, libelleCloud, GOOGLE_PORTEE, synchroniserLivre, chercherDansDrive, ouvrirDepuisDrive, clioToBook, bookToClioBlob, JSZip })`,
+     ({ books, elements, surveillerLivres, avantFrappe, openBook, choisirChapitre: i => { currentChapIdx = i; }, chapitre: () => currentChapIdx, vieillir: ms => { _verifCloud -= ms; }, retenirJeton, deconnecterGoogle, reprendreCompte, jetonGoogle, marquerAEnvoyer, libelleCloud, GOOGLE_PORTEE, synchroniserLivre, chercherDansDrive, ouvrirDepuisDrive, clioToBook, bookToClioBlob, JSZip })`,
   ].join('\n');
   return { ...evaluer(code, { fetch, localStorage, tauriInvoke, crypto, TextEncoder, URLSearchParams, AbortSignal, showAlert: a => alertes.push(a) }), alertes };
 }

@@ -44,3 +44,6 @@ clio-tauri/src-tauri/secrets/
 
 # ── macOS ─────────────────────────────────────────────────────────────
 .DS_Store
+
+# ── Mémoire Graphify : se régénère avec /graphify ─────────────────────
+graphify-out/

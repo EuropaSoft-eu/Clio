@@ -223,8 +223,15 @@ régénération.
 
 ### Portée des cibles
 
-Depuis le Mac : Android, iOS et macOS. Windows et Linux exigent leur propre
-machine ou un CI.
+Depuis le Mac : Android, iOS et macOS. Windows et Linux sont fabriqués par
+GitHub.
+
+- **macOS** : `./build-dmg.sh` (app signée localement, DMG mis en page). Sans
+  certificat Apple payant, macOS demande encore une autorisation à la première
+  ouverture (Réglages Système → Confidentialité et sécurité → Ouvrir quand même).
+- **Windows et Linux** : flux `.github/workflows/installateurs.yml`, à lancer à
+  la main dans l'onglet Actions ; les fichiers sont dans les artefacts. La
+  connexion à Google Drive y demande le secret de dépôt `CLIO_GOOGLE_BUREAU`.
 
 ---
 

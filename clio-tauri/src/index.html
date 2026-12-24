@@ -389,6 +389,13 @@ body::before {
 .modal-actions { display: flex; gap: 1rem; margin-top: 2rem; }
 .btn-create { flex: 1; background: var(--bar); color: var(--gold-light); border: none; cursor: pointer; font-family: 'Playfair Display', serif; font-size: 1rem; padding: .75rem; letter-spacing: .06em; transition: background .2s; }
 .btn-create:hover { background: var(--crimson); }
+.avis-cloud { position: fixed; z-index: 450; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + 4.2rem);
+  width: max-content; max-width: min(34rem, calc(100vw - 2rem)); display: flex; align-items: center; gap: .8rem;
+  background: var(--parchment); color: var(--ink); border: 1px solid var(--gold); border-left-width: 5px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: .7rem .7rem .7rem 1rem; font-size: 1rem; }
+.avis-cloud[hidden] { display: none; }
+.avis-cloud button { flex: none; background: none; border: 1px solid var(--parchment-dark); color: inherit; cursor: pointer; font: inherit; min-height: 40px; padding: .2rem .8rem; }
+#page-workspace[inert] .editor-scroll { opacity: .55; }
 .btn-cancel { background: transparent; color: var(--ink-faint); border: 1px solid var(--parchment-dark); cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1rem; padding: .75rem 1.2rem; transition: all .2s; }
 .btn-cancel:hover { border-color: var(--ink-faint); }
 #cloud-liste { max-height: 40vh; overflow-y: auto; margin-top: 1rem; }
@@ -3288,6 +3295,9 @@ body::before {
     </div>
   </div>
 </div>
+
+<!-- Livre mis à jour depuis un autre appareil -->
+<div class="avis-cloud" id="avis-cloud" role="status" hidden><span id="avis-cloud-texte"></span><button id="avis-cloud-bouton"></button></div>
 
 <!-- Emplacement d'un livre -->
 <div class="modal-overlay" id="modal-lieu" onclick="if(event.target===this)fermerChoixLieu()">
@@ -6916,11 +6926,31 @@ function statutCloud(book, statut) {
   if (el) { el.textContent = libelleCloud(book); el.className = classeLieu(book); }
 }
 
-function rafraichirApresCloud(book) {
+function rafraichirApresCloud(book, ancien) {
   saveBooks(); renderBooks();
   if (currentBookIdx < 0 || books[currentBookIdx] !== book) return;
   document.getElementById('ws-title').textContent = book.title;
-  if (document.getElementById('page-workspace').classList.contains('active')) { renderChapters(); loadChap(0); updateAllStats(); }
+  // L'auteur reste dans son chapitre, même si d'autres ont été ajoutés avant.
+  const ouvert = ancien.chapters[currentChapIdx];
+  currentChapIdx = Math.max(0, book.chapters.findIndex(c => ouvert && c.id === ouvert.id));
+  if (document.getElementById('page-workspace').classList.contains('active')) {
+    const zone = document.getElementById('editor-scroll-area'), y = zone.scrollTop;
+    renderChapters(); loadChap(currentChapIdx); renderCharacters(); renderPlaces(); updateAllStats();
+    zone.scrollTop = y;
+  }
+  if (document.getElementById('reader-overlay').classList.contains('open')) {
+    readerChapIdx = Math.min(readerChapIdx, book.chapters.length - 1);
+    renderReaderContent();
+  }
+}
+
+/* Message qui reste jusqu'à ce que l'auteur le ferme, sans l'interrompre. */
+function avisCloud(texte, bouton = 'Compris', action) {
+  const avis = document.getElementById('avis-cloud'), b = document.getElementById('avis-cloud-bouton');
+  document.getElementById('avis-cloud-texte').textContent = texte;
+  b.textContent = bouton;
+  b.onclick = () => { avis.hidden = true; if (action) action(); };
+  avis.hidden = false;
 }
 
 /* Les deux côtés ont changé. La version en ligne garde son fichier et son
@@ -6973,7 +7003,8 @@ async function _synchroniser(id, action) {
           if (i < 0) return;
           nouveau.id = book.id;
           books[i] = nouveau;
-          rafraichirApresCloud(nouveau);
+          rafraichirApresCloud(nouveau, book);
+          avisCloud(`Mise à jour : « ${nouveau.title} » a été modifié sur un autre appareil. Vous avez maintenant la dernière version.`);
           return;
         }
       }
@@ -7006,6 +7037,49 @@ function planifierEnvoiCloud(delai = DELAI_ENVOI_CLOUD) {
   _minuterieCloud = setTimeout(() => books
     .filter(b => b.stockage === 'cloud' && b.cloudStatut !== 'introuvable')
     .forEach(b => synchroniserLivre(b.id, 'auto').catch(e => console.warn('Google Drive :', e.message))), delai);
+}
+
+/* Un Clio resté ouvert doit voir ce qui a été écrit ailleurs avant que l'auteur
+   ne reprenne : au retour sur la fenêtre, à la première frappe après une veille
+   (les minuteries y dorment), et toutes les deux minutes. Tant que le livre
+   ouvert est en cours de vérification, l'écriture attend, cinq secondes au plus. */
+const DELAI_VERIF_CLOUD = 120000, ATTENTE_VERIF_CLOUD = 5000;
+let _verifCloud = Date.now(), _expirationDite = false;
+const livreOuvertEnLigne = () => document.getElementById('page-workspace').classList.contains('active')
+  && books[currentBookIdx] && books[currentBookIdx].stockage === 'cloud' ? books[currentBookIdx] : null;
+const surveillanceActive = () => cloudPossible() && compteRelie() && navigator.onLine !== false
+  && books.some(b => b.stockage === 'cloud');
+
+async function surveillerLivres(retenir) {
+  if (!surveillanceActive()) return;
+  _verifCloud = Date.now();
+  const page = document.getElementById('page-workspace'), ouvert = livreOuvertEnLigne(), champ = document.activeElement;
+  let minuterie;
+  const liberer = () => {
+    clearTimeout(minuterie);
+    if (!page.inert) return;
+    page.inert = false;
+    if (champ && champ.isConnected && champ.focus) champ.focus({ preventScroll: true });
+  };
+  if (retenir && ouvert) { page.inert = true; minuterie = setTimeout(liberer, ATTENTE_VERIF_CLOUD); }
+  try {
+    await jetonGoogle(false);
+    _expirationDite = false;
+    if (ouvert) await synchroniserLivre(ouvert.id, 'ouvrir');
+  } catch (e) {
+    if (e.code !== 'connexion') return;
+    if (!_expirationDite) avisCloud('La connexion à Google Drive a expiré : Clio ne voit plus les changements faits ailleurs.', 'Se reconnecter', ouvrirPanneauCloud);
+    _expirationDite = true;
+    return;
+  } finally { liberer(); }
+  await verifierLivresEnLigne();
+}
+/* Deux événements annoncent souvent le même retour : un seul contrôle suffit. */
+function retourSurClio() { if (!document.hidden && Date.now() - _verifCloud > 5000) surveillerLivres(true); }
+function avantFrappe(e) {
+  if (Date.now() - _verifCloud < DELAI_VERIF_CLOUD + 30000 || !livreOuvertEnLigne() || !surveillanceActive()) return;
+  e.preventDefault();
+  surveillerLivres(true);
 }
 
 function messageCloud(e) {
@@ -9770,7 +9844,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && scheduleSave._enAttente) saveBooks();
   if (document.hidden) planifierEnvoiCloud(0);
 });
-window.addEventListener('online', () => planifierEnvoiCloud(0));
+window.addEventListener('online', () => { planifierEnvoiCloud(0); surveillerLivres(true); });
+document.addEventListener('visibilitychange', retourSurClio);
+window.addEventListener('focus', retourSurClio);
+document.getElementById('page-workspace').addEventListener('beforeinput', avantFrappe, true);
+setInterval(() => { if (!document.hidden) surveillerLivres(false); }, DELAI_VERIF_CLOUD);
 setTimeout(initResizers, 0);
 setTimeout(initNoteColResizer, 0);
 setTimeout(applySettingsOnLoad, 0);

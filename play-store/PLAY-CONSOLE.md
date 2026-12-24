@@ -14,7 +14,7 @@ l'accord explicite de Yoann avant d'être validées.
 | Langue par défaut | Français (France) – fr-FR |
 | Type | Application |
 | Gratuite ou payante | Gratuite (⚠ irréversible : une app gratuite ne peut plus devenir payante) |
-| Version | 1.0.2 — versionCode 1000002 |
+| Version | 1.1.0 — versionCode 1001000 |
 | E-mail de contact | `accueil@europasoft.eu` |
 | Site web | `https://www.europasoft.eu` |
 | Politique de confidentialité | `https://europasoft-eu.github.io/Clio/confidentialite.html` (en ligne depuis le 2026-10-04) |
@@ -67,14 +67,13 @@ Clio ne collecte aucune donnée : pas de compte, pas de publicité, pas de suivi
 Clio est développée par EuropaSoft.
 ```
 
-**Notes de version 1.0.2** (500 caractères max) :
+**Notes de version 1.1.0** (500 caractères max ; Google Drive n'est pas proposé dans l'application Android) :
 
 ```
 <fr-FR>
-Première version de test.
-• Livres enregistrés dans une base locale plus robuste, sans limite de quelques Mo
-• Ouverture des fichiers .clio renforcée contre les fichiers malveillants
-• Diverses corrections de stabilité
+• Un seul bouton sur la carte de chaque livre pour l'enregistrer dans le dossier de votre choix
+• La carte indique clairement où se trouve le livre
+• Diverses améliorations de l'affichage
 </fr-FR>
 ```
 
@@ -86,7 +85,8 @@ Première version de test.
 
 ## 5. Contenu de l'application (questionnaires)
 
-Réponses vérifiées dans le code : aucune requête réseau, aucun SDK tiers, aucun compte.
+Réponses vérifiées dans le code : aucun SDK tiers ; dans l'application Android, aucun compte et aucun envoi
+(Google Drive, réservé au web et à l'ordinateur, y est désactivé).
 
 | Rubrique | Réponse |
 |---|---|
@@ -118,8 +118,8 @@ il devient bloquant pour le test fermé.
 2. **Test interne → Testeurs** : créer la liste « Moi » avec l'adresse Gmail du téléphone de test → Enregistrer.
 3. **Test interne → Créer une release** :
    - 🔒 accepter la **signature d'application par Google Play** (la clé `~/cles/clio-release.jks` devient la clé d'importation) ;
-   - Yoann glisse `Clio-1.0.2-play.aab` dans la zone d'envoi ;
-   - nom de la release : `1.0.2` ; notes : § 3 ;
+   - Yoann glisse `Clio-1.1.0-play.aab` dans la zone d'envoi ;
+   - nom de la release : `1.1.0` ; notes : § 3 ;
    - Suivant → 🔒 **Enregistrer et publier**.
 4. **Testeurs** : copier le lien d'invitation, l'ouvrir sur le téléphone, accepter, installer depuis le Play Store.
 5. Si la console bloque la release sur des tâches de configuration : les remplir avec le § 5.

@@ -8,7 +8,7 @@ Statut : **Google Drive écrit en 1.1.0** pour le web et l'ordinateur, testé fa
 - un livre local existant le reste ; il s'envoie par le bouton d'emplacement de sa carte (dossier ou logo du service) ;
 - un livre en ligne n'écrit plus dans son ancien fichier `.clio` lié : un seul emplacement à la fois ;
 - sur le web, le jeton d'accès (environ une heure, portée `drive.file`) est gardé dans `localStorage` pour survivre à une réouverture ; Google ne donne pas d'autorisation durable à une page sans serveur, il faut ensuite un clic ;
-- pas de verrou léger ni d'avertissement « ouvert ailleurs » ;
+- pas de verrou léger ni d'avertissement « ouvert ailleurs » : la mise à jour automatique (§8.1) les remplace ;
 - la liste du dossier s'affiche dans le panneau « Compte en ligne », pas au démarrage ; les livres en ligne déjà dans la bibliothèque sont, eux, vérifiés à chaque ouverture de Clio ;
 - l'authentification sur ordinateur passe par un port local (loopback) sur les trois systèmes.
 
@@ -87,6 +87,32 @@ Chaque livre affiche un statut, lisible d'un coup d'œil :
 - **Politique de conflit (phase 1)** : ne jamais écraser silencieusement. Si deux versions divergent, l'app garde les deux, crée une copie « (conflit <date> <appareil>) » et signale le problème. La fusion automatique est reportée.
 - **Verrou léger** : si le livre est ouvert sur un autre appareil connecté, un avertissement s'affiche. L'édition reste possible.
 
+### 8.1 Modifications concurrentes
+
+**Le cas à couvrir.** Clio reste ouvert à la maison. L'auteur écrit au travail, sur le web. À son retour, Clio doit avoir la dernière version et le dire, avant qu'il n'écrive.
+
+**Ce que font les autres**
+
+| Outil | Méthode | Limite |
+|---|---|---|
+| Scrivener + Dropbox | Demande de fermer le projet sur un appareil avant de l'ouvrir sur l'autre | Repose sur la mémoire de l'auteur ; un oubli crée des copies en conflit |
+| Obsidian Sync | Fusionne automatiquement, ou crée une copie en conflit, au choix | La fusion peut dupliquer du texte |
+
+**Choix de Clio : éviter le conflit, puis ne rien perdre s'il arrive.**
+
+1. **Pas de verrou.** Un Clio oublié ouvert ne doit jamais empêcher d'écrire ailleurs.
+2. **Envoi rapide** : 10 secondes après une pause, et quand Clio passe à l'arrière-plan.
+3. **Vérification avant d'écrire** : au retour sur la fenêtre, à la première frappe après une veille, au retour du réseau, et toutes les 2 minutes. Pour le retour, la première frappe et le réseau, l'écriture attend la réponse, 5 secondes au plus ; la frappe qui a déclenché la vérification est à refaire.
+4. **Mise à jour automatique** : si ce Clio n'a rien de non envoyé, il prend la dernière version, reste dans le même chapitre et affiche « Mise à jour : « … » a été modifié sur un autre appareil ».
+5. **Si les deux côtés ont vraiment changé** (écriture hors ligne, par exemple) : les deux versions sont gardées et signalées.
+
+**Limites connues**
+- Hors ligne, ou si Google met plus de 5 secondes à répondre, l'auteur peut écrire sur une version ancienne : on retombe sur le point 5.
+- Sur le web, la connexion Google expire après une heure environ. Un message propose alors de se reconnecter ; d'ici là, rien n'est envoyé ni vérifié.
+- Deux envois dans la même seconde : le dernier remplace l'autre, qui reste dans l'historique du fichier Drive.
+
+**Étape suivante proposée : la fusion par chapitre.** Garder la dernière version commune. Si les deux appareils ont touché des chapitres différents, assembler tout seul ; si c'est le même chapitre, garder les deux versions de ce chapitre côte à côte, au lieu de dupliquer tout le livre. L'écriture simultanée à plusieurs (type Google Docs) demande un serveur : hors périmètre.
+
 ## 9. Hors ligne et copie locale
 
 - La copie locale (IndexedDB ou fichier selon la plateforme) est toujours tenue à jour pour les livres cloud. Elle permet de travailler sans réseau, par exemple en dictée sur le téléphone.
@@ -112,9 +138,10 @@ Tauri ne compile pas pour Linux ou Windows depuis un Mac : voir `docs/PLATEFORME
 3. Un livre local seul n'apparaît pas sur un autre appareil, et l'interface l'indique.
 4. Une modification faite hors ligne est conservée et envoyée au retour du réseau.
 5. Deux versions divergentes ne s'écrasent jamais ; un conflit est signalé et les deux versions sont conservées.
-6. Un livre supprimé côté fournisseur est signalé « Introuvable », sans suppression de la copie locale.
-7. La déconnexion supprime le jeton de l'appareil et rien d'autre.
-8. Les deux chemins (web et app Tauri) sont testés sur chaque plateforme du §10 avant livraison. Les étapes non testées sont signalées comme telles.
+6. Un Clio resté ouvert et sans modification locale récupère la dernière version au retour de l'auteur, l'annonce, et ne crée pas de seconde copie.
+7. Un livre supprimé côté fournisseur est signalé « Introuvable », sans suppression de la copie locale.
+8. La déconnexion supprime le jeton de l'appareil et rien d'autre.
+9. Les deux chemins (web et app Tauri) sont testés sur chaque plateforme du §10 avant livraison. Les étapes non testées sont signalées comme telles.
 
 ## 12. Décisions à valider
 

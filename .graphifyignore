@@ -1,0 +1,6 @@
+# Hors du graphe : icônes, bibliothèque tierce, ancienne version archivée.
+*.png
+*.svg
+clio-tauri/src/vendor/
+Clio 0.0.1/
+clio-tauri/src-tauri/gen/android/gradlew
