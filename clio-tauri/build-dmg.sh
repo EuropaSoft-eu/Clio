@@ -7,15 +7,18 @@ cd "$(dirname "$0")"
 export V="/Volumes/Installer Clio"
 [[ ! -e "$V" ]] || { echo "✗ « $V » est déjà monté : l'éjecter d'abord." >&2; exit 1; }
 
+. "$HOME/.cargo/env"   # Rust n'est pas dans le PATH par défaut
 ./sync-version.sh
-npx tauri build --bundles app
-APP=src-tauri/target/release/bundle/macos/Clio.app
+# Une seule app pour les Mac Apple Silicon et Intel.
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+npx tauri build --target universal-apple-darwin --bundles app
+APP=src-tauri/target/universal-apple-darwin/release/bundle/macos/Clio.app
 # Signature locale complète : sans elle, macOS déclare l'app téléchargée « endommagée ».
 codesign --force --sign - "$APP"
 codesign --verify --strict "$APP"
 
 VERSION="$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' src/AppInfo.json | head -1)"
-SORTIE="$HOME/Documents/APK/Clio_${VERSION}_aarch64.dmg"
+SORTIE="$HOME/Documents/APK/Clio_${VERSION}_universal.dmg"
 T="$(mktemp -d)"
 trap 'hdiutil detach "$V" >/dev/null 2>&1 || true; rm -rf "$T"' EXIT
 hdiutil create -quiet -size 60m -fs HFS+ -volname "Installer Clio" -layout NONE "$T/rw.dmg"

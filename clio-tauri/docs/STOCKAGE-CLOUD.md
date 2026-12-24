@@ -1,6 +1,6 @@
 # Clio — Stockage des livres : cahier des charges (phase 1)
 
-Statut : **Google Drive écrit en 1.1.0** pour le web et l'ordinateur, testé face à un faux Drive (`tests/espace-en-ligne.test.mjs`), puis essayé avec un vrai compte Google sur la version web en local (`http://localhost:8765`, 24 décembre 2026, constaté par l'utilisateur). La connexion de l'application Mac et l'envoi d'un livre depuis le Mac ont été constatés le même jour par l'utilisateur  ; ce livre a été retrouvé dans la version web locale, et un chapitre ajouté sur le web est revenu sur le Mac. OneDrive et l'application Android ne sont pas faits.
+Statut : **Google Drive écrit en 1.1.0** pour le web et l'ordinateur, testé face à un faux Drive (`tests/espace-en-ligne.test.mjs`), puis essayé avec un vrai compte Google sur la version web en local (`http://localhost:8765`, 24 décembre 2026, constaté par l'utilisateur). La connexion de l'application Mac et l'envoi d'un livre depuis le Mac ont été constatés le même jour par l'utilisateur  ; ce livre a été retrouvé dans la version web locale, et un chapitre ajouté sur le web est revenu sur le Mac. La mise à jour automatique d'un Clio resté ouvert (§8.1) a été constatée ensuite par l'utilisateur. OneDrive et l'application Android ne sont pas faits.
 
 Écarts avec ce document, qui reste la référence d'intention :
 - le fichier porte le titre du livre (`Le Phare.clio`), lisible dans Drive ; l'identifiant est dans sa propriété `clioId` ;
