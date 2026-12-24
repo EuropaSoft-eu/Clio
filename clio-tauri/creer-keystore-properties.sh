@@ -7,6 +7,9 @@ CIBLE="src-tauri/gen/android/keystore.properties"
 read -r -s -p "Mot de passe du magasin de clés : " MDP; echo
 read -r -s -p "Confirmation : " MDP2; echo
 [[ "$MDP" == "$MDP2" ]] || { echo "✗ Les deux saisies diffèrent, rien n'est écrit." >&2; exit 1; }
+KEYTOOL="$(brew --prefix openjdk@17)/bin/keytool"
+CLE_MDP="$MDP" "$KEYTOOL" -list -keystore "$HOME/cles/clio-release.jks" -alias clio -storepass:env CLE_MDP >/dev/null 2>&1 \
+  || { echo "✗ Ce mot de passe n'ouvre pas la clé, rien n'est écrit. Relancez pour réessayer." >&2; exit 1; }
 umask 077
 printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=clio\nkeyPassword=%s\n' \
   "$HOME/cles/clio-release.jks" "$MDP" "$MDP" > "$CIBLE"
