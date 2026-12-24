@@ -11,10 +11,13 @@ KEYTOOL="$(brew --prefix openjdk@17)/bin/keytool"
 [[ ! -e "$CLE" ]] || { echo "✗ $CLE existe déjà, rien n'est modifié." >&2; exit 1; }
 
 echo "Notez d'abord ce nouveau mot de passe dans votre gestionnaire de mots de passe."
-read -r -s -p "Nouveau mot de passe (8 lettres ou chiffres au moins, sans accent) : " MDP; echo
+read -r -s -p "Nouveau mot de passe (8 caractères au moins, symboles acceptés) : " MDP; echo
 read -r -s -p "Confirmation : " MDP2; echo
 [[ "$MDP" == "$MDP2" ]] || { echo "✗ Les deux saisies diffèrent, rien n'est créé." >&2; exit 1; }
-[[ "$MDP" =~ ^[A-Za-z0-9]{8,}$ ]] || { echo "✗ Il faut 8 lettres ou chiffres au moins, sans accent ni espace." >&2; exit 1; }
+(( ${#MDP} >= 8 )) || { echo "✗ Trop court : ${#MDP} caractères, il en faut 8 au moins." >&2; exit 1; }
+if printf %s "$MDP" | LC_ALL=C grep -q '[^!-~]' || [[ "$MDP" == *\\* ]]; then
+  echo "✗ Pas d'accent, d'espace ni de barre oblique inversée (\\)." >&2; exit 1
+fi
 
 umask 077
 mkdir -p "$(dirname "$CLE")" "$(dirname "$PEM")"
