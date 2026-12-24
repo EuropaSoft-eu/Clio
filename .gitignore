@@ -37,6 +37,8 @@ clio-tauri/package-lock.json
 *.keystore
 *.jks
 keystore.properties
+# Clé du client Google « Clio Bureau », lue par src-tauri/build.rs
+clio-tauri/src-tauri/secrets/
 # Fichiers de secours d'éditeur (nano a laissé un .save en clair lors d'un plantage)
 *.save
 

@@ -1,6 +1,6 @@
 [package]
 name = "clio"
-version = "1.0.4"
+version = "1.1.0"
 description = "Clio — l'atelier de l'écrivain"
 authors = ["Yoann CRAMATTE <accueil@europasoft.eu>"]
 edition = "2021"
@@ -24,6 +24,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-dialog = "2.7.3"
 tauri-plugin-fs = "2.5.2"
+
+# Trousseau du système (connexion Google) : macOS, Windows, Linux. Sans objet sur
+# Android, où l'espace en ligne n'est pas proposé.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 
 
 # Les symboles de débogage pèsent ~250 Mo dans la bibliothèque native, ce qui

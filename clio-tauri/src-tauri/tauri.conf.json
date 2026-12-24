@@ -34,15 +34,15 @@
         "background": "dmg/fond-dmg.png",
         "windowSize": {
           "width": 660,
-          "height": 400
+          "height": 498
         },
         "appPosition": {
-          "x": 180,
-          "y": 170
+          "x": 130,
+          "y": 118
         },
         "applicationFolderPosition": {
-          "x": 480,
-          "y": 170
+          "x": 462,
+          "y": 246
         }
       }
     }

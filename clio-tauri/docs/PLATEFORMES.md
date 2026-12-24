@@ -35,7 +35,21 @@ Pour cloisonner le réseau, ne pas compter sur la CSP. La voie serait de retirer
 `http://tauri.localhost`, et rien ne garantit que le WebView puisse émettre ces
 requêtes sans la permission. À ne tenter qu'avec un appareil sous la main.
 En l'état, la permission est **conservée** : aucun cloisonnement réseau n'est
-en place, seule l'absence de tout appel réseau dans le code en tient lieu.
+en place. Le seul code qui appelle le réseau est l'espace en ligne (Google
+Drive), qui n'est pas proposé dans l'application Android.
+
+### Google Drive : ce que chaque plateforme exige
+
+- **Web** : client OAuth « Clio Web ». L'origine exacte du site doit figurer dans
+  ses « origines JavaScript autorisées » (`https://europasoft-eu.github.io`, et
+  `http://localhost:8765` pour les essais).
+- **Ordinateur** : client « Clio Bureau ». Google réclame sa clé secrète même
+  avec PKCE (vérifié le 2026-12-23 : `client_secret is missing`). La poser dans
+  `src-tauri/secrets/google-bureau.txt`, ignoré par Git, avant de compiler ;
+  sans elle, l'app fonctionne mais refuse la connexion avec un message clair.
+- **Linux** : le trousseau passe par D-Bus, la compilation demande `libdbus-1-dev`.
+- **Android** : Google interdit sa page de connexion dans un WebView. Pas de
+  connexion dans l'APK pour l'instant ; la version web sur tablette la remplace.
 
 ### Aucune API fichier du navigateur ne fonctionne
 

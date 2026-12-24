@@ -241,6 +241,13 @@ body::before {
 .btn-new-book:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--gold); }
 .btn-hero-secondary { display: flex; align-items: center; gap: .5rem; background: transparent; color: var(--gold); border: 2px solid var(--gold); cursor: pointer; font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 600; padding: .82rem 1.6rem; letter-spacing: .05em; transition: all .18s; }
 .btn-hero-secondary:hover { background: rgba(var(--gold-rgb),.1); }
+.icone-compte { width: 1.5em; height: 1.5em; flex-shrink: 0; }
+#btn-cloud { position: relative; justify-content: center; padding: 0 .9rem; min-height: 44px; }
+#btn-cloud .icone-compte { width: 1.9rem; height: 1.9rem; }
+#btn-cloud.a-reconnecter .icone-compte { filter: grayscale(1); opacity: .55; }
+#btn-cloud .coche { position: absolute; right: .35rem; bottom: .3rem; font-size: .62rem; }
+#btn-cloud .coche.alerte { background: var(--crimson); }
+.coche { display: inline-flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: var(--sage); color: var(--cream); font: 700 .8em sans-serif; flex-shrink: 0; }
 /* Les deux boutons de la bibliothèque se posent côte à côte, mais leurs
    hauteurs naturelles diffèrent (bordure de 2px d'un côté, emoji plus haut
    de l'autre) : l'œil voit alors un défaut d'alignement. align-self: stretch
@@ -321,9 +328,9 @@ body::before {
 .book-stat-val { font-weight: 600; font-size: 1rem; }
 .book-stat-lbl { font-size: .7rem; color: var(--ink-faint); }
 .book-card-date { font-size: .75rem; color: var(--ink-faint); margin-top: .6rem; font-style: italic; }
-.book-card-actions { display: flex; gap: .4rem; margin-top: .8rem; }
-.btn-card-action { font-size: .75rem; padding: .25rem .6rem; cursor: pointer; border: none; font-family: 'Crimson Pro', serif; transition: all .15s; }
-.btn-card-open { background: var(--bar); color: var(--gold-light); flex: 1; }
+.book-card-actions { display: flex; gap: .3rem; margin-top: .8rem; }
+.btn-card-action { font-size: .75rem; padding: .25rem .45rem; cursor: pointer; border: none; font-family: 'Crimson Pro', serif; transition: all .15s; }
+.btn-card-open { background: var(--bar); color: var(--gold-light); flex: 1; white-space: nowrap; }
 .btn-card-open:hover { background: var(--sage); }
 .btn-card-del { background: transparent; border: 1px solid rgba(var(--crimson-rgb),.3); color: var(--crimson); }
 .btn-card-del:hover { background: var(--crimson); color: #fff; }
@@ -332,6 +339,11 @@ body::before {
   color: var(--ink-faint); font-size: .95rem; letter-spacing: .08em;
   width: 30px; cursor: pointer; transition: all .15s;
 }
+.btn-card-lieu { display: flex; align-items: center; background: transparent; border: 1px solid var(--parchment-dark); color: var(--gold); padding: .25rem .4rem; }
+.btn-card-lieu:hover { border-color: var(--gold); background: rgba(var(--gold-rgb),.06); }
+.book-card-lieu { font-size: .78rem; margin-top: .45rem; color: var(--ink-soft); }
+.book-card-lieu.ok { color: var(--sage); font-weight: 600; }
+.book-card-lieu.missing { color: var(--crimson); font-weight: 600; }
 .btn-card-edit:hover { border-color: var(--gold); color: var(--gold); background: rgba(var(--gold-rgb),.06); }
 
 /* Inline card edit panel */
@@ -379,6 +391,23 @@ body::before {
 .btn-create:hover { background: var(--crimson); }
 .btn-cancel { background: transparent; color: var(--ink-faint); border: 1px solid var(--parchment-dark); cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1rem; padding: .75rem 1.2rem; transition: all .2s; }
 .btn-cancel:hover { border-color: var(--ink-faint); }
+#cloud-liste { max-height: 40vh; overflow-y: auto; margin-top: 1rem; }
+#cloud-compte { display: flex; align-items: center; gap: 1rem; padding: 1rem; margin-bottom: 1.2rem; border: 1px solid var(--sage); background: var(--parchment); }
+#cloud-compte[hidden] { display: none; }
+#cloud-compte > svg { width: 3rem; height: 3rem; flex-shrink: 0; }
+#cloud-compte strong { display: flex; align-items: center; gap: .5rem; color: var(--sage); font-size: 1.15rem; }
+#cloud-adresse { color: var(--ink-soft); overflow-wrap: anywhere; }
+#cloud-connecter { margin: 1.2rem 0 0; }
+.choix-lieu { display: flex; align-items: center; gap: 1rem; width: 100%; text-align: left; margin-bottom: .8rem; padding: .9rem 1rem; background: var(--parchment); color: var(--ink); border: 1px solid var(--parchment-dark); cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1.1rem; }
+.choix-lieu:hover, .choix-lieu:focus-visible { border-color: var(--gold); }
+.choix-lieu[aria-pressed=true] { border: 2px solid var(--sage); }
+.choix-lieu > svg { width: 2rem; height: 2rem; flex-shrink: 0; }
+.choix-lieu > span:first-of-type { flex: 1; }
+.choix-lieu small { display: block; color: var(--ink-faint); line-height: 1.3; }
+.choix-lieu[aria-pressed=false] .coche { visibility: hidden; }
+.cloud-livre { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; text-align: left; background: transparent; color: var(--ink); border: none; border-bottom: 1px solid var(--parchment-dark); padding: .7rem .4rem; cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1.05rem; }
+.cloud-livre:hover, .cloud-livre:focus-visible { background: var(--parchment); }
+.cloud-livre small { color: var(--ink-faint); white-space: nowrap; }
 
 /* ── WORKSPACE ── */
 .workspace { flex: 1; display: flex; overflow: hidden; }
@@ -2403,6 +2432,7 @@ body::before {
   .btn-new-book, .btn-hero-secondary {
     flex: 1; justify-content: center; padding: .75rem .8rem; font-size: .88rem;
   }
+  #btn-cloud { flex: 0 0 auto; }
   .books-grid { grid-template-columns: 1fr; gap: 1rem; }
   /* Sur téléphone, la hauteur d'écran vaut plus que la signature */
   .app-footer { display: none; }
@@ -2460,6 +2490,11 @@ body::before {
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icone-nuage-barre" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.02A4 4 0 0 1 17.5 18.5z" fill="currentColor"/><path d="M4.5 3.5l16 17" stroke="var(--parchment)" stroke-width="5"/><path d="M4.5 3.5l16 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="icone-dossier" viewBox="0 0 24 24"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h5l2.2 2.5H20A1.5 1.5 0 0 1 21.5 8v10.5A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor"/></symbol>
+  <symbol id="icone-google-drive" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></symbol>
+</svg>
 <div class="app">
 
 <!-- PAGE 1 — BIBLIOTHÈQUE -->
@@ -2477,7 +2512,8 @@ body::before {
       <div class="library-hero-title">Ma <em>Bibliothèque</em></div>
       <div class="library-hero-sub">Vos œuvres en cours et achevées</div>
     </div>
-    <div style="display:flex;gap:.8rem;align-items:center">
+    <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn-hero-secondary" id="btn-cloud" onclick="ouvrirPanneauCloud()"></button>
       <button class="btn-hero-secondary" onclick="triggerOpenClio()">📂 Ouvrir un .clio</button>
       <button class="btn-new-book" onclick="openModal()">＋ Nouveau Livre</button>
     </div>
@@ -3075,9 +3111,9 @@ body::before {
         <div class="about-notice-title">Vos textes vous appartiennent</div>
         <p>Clio ne collecte aucune donnée. Vos livres, vos notes et vos réglages
         restent sur votre appareil et dans les fichiers <b>.clio</b> que vous
-        enregistrez vous-même. Rien n'est transmis, ni à EuropaSoft ni à
-        personne d'autre&nbsp;: l'application fonctionne sans compte et sans
-        connexion.</p>
+        enregistrez vous-même&nbsp;: l'application fonctionne sans compte et sans
+        connexion. Si vous choisissez Google Drive pour un livre, il est aussi
+        enregistré dans votre propre Drive. Rien n'est transmis à EuropaSoft.</p>
         <p>Un défaut vous gêne, une fonction vous manque&nbsp;?
         <a id="about-contact-link" href="#">Écrivez-nous</a> — vos retours
         orientent les prochaines versions.</p>
@@ -3238,6 +3274,32 @@ body::before {
   </div>
 </div>
 
+<!-- Google Drive -->
+<div class="modal-overlay" id="modal-cloud" onclick="if(event.target===this)fermerPanneauCloud()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cloud-titre">
+    <div class="modal-title" id="cloud-titre">Compte en ligne</div>
+    <div id="cloud-compte" hidden><svg aria-hidden="true"><use href="#icone-google-drive"/></svg><div><strong><span class="coche" aria-hidden="true">✓</span>Connecté à Google Drive</strong><span id="cloud-adresse"></span></div></div>
+    <p id="cloud-etat" aria-live="polite" style="line-height:1.45"></p>
+    <button class="choix-lieu" id="cloud-connecter" onclick="afficherPanneauCloud(true)"><svg aria-hidden="true"><use href="#icone-google-drive"/></svg><span>Google Drive<small>Se connecter avec un compte Google</small></span></button>
+    <div id="cloud-liste"></div>
+    <div class="modal-actions" style="flex-wrap:wrap">
+      <button class="btn-cancel" onclick="fermerPanneauCloud()">Fermer</button>
+      <button class="btn-cancel" id="cloud-deconnecter" onclick="deconnecterGoogle()">Se déconnecter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Emplacement d'un livre -->
+<div class="modal-overlay" id="modal-lieu" onclick="if(event.target===this)fermerChoixLieu()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lieu-titre">
+    <div class="modal-title" id="lieu-titre">Où enregistrer ce livre ?</div>
+    <button class="choix-lieu" id="lieu-local" onclick="validerLieu('local')"><svg aria-hidden="true"><use href="#icone-dossier"/></svg><span>Cet appareil seulement<small>Le livre n'apparaît pas sur vos autres appareils.</small></span><span class="coche" aria-hidden="true">✓</span></button>
+    <button class="choix-lieu" id="lieu-cloud" onclick="validerLieu('cloud')"><svg aria-hidden="true"><use href="#icone-google-drive"/></svg><span>Google Drive<small id="lieu-cloud-aide"></small></span><span class="coche" aria-hidden="true">✓</span></button>
+    <p id="lieu-note" style="line-height:1.4;color:var(--ink-faint)">Revenir à « Cet appareil seulement » laisse dans Google Drive le fichier déjà envoyé, sans le mettre à jour.</p>
+    <div class="modal-actions"><button class="btn-cancel" onclick="fermerChoixLieu()">Fermer</button><button class="btn-create" id="lieu-fichier" onclick="enregistrerFichierLieu()">Enregistrer dans un dossier…</button></div>
+  </div>
+</div>
+
 <!-- Modal -->
 <div class="modal-overlay" id="modal" onclick="closeModalOutside(event)">
   <div class="modal">
@@ -3247,7 +3309,7 @@ body::before {
     <div class="modal-field"><label class="modal-label">Genre littéraire</label><select class="modal-select" id="new-genre"><option>Roman</option><option>Nouvelle</option><option>Science-Fiction</option><option>Fantasy</option><option>Thriller</option><option>Policier</option><option>Horreur</option><option>Romance</option><option>Biographie</option><option>Essai</option><option>Conte</option><option>Poésie</option></select></div>
     <div class="modal-field"><label class="modal-label">Objectif (mots)</label><input class="modal-input" id="new-goal" type="number" placeholder="Ex : 80000" value="80000" /></div>
     <div class="modal-field"><label class="modal-label">Résumé (optionnel)</label><textarea class="modal-input" id="new-desc" rows="3" placeholder="De quoi parle ce livre ?"></textarea></div>
-    <div class="modal-field"><label class="modal-label">Où enregistrer ce livre ?</label><select class="modal-select" id="new-stockage"><option value="local">Sur cet appareil seulement</option><option value="cloud" disabled>Espace en ligne (bientôt disponible)</option></select><div class="modal-label" style="opacity:.7;margin-top:.35rem">Un livre enregistré sur cet appareil n'apparaîtra pas sur vos autres appareils.</div></div>
+    <div class="modal-field"><label class="modal-label">Où enregistrer ce livre ?</label><select class="modal-select" id="new-stockage" onchange="majAideStockage()"><option value="local">Sur cet appareil seulement</option><option value="cloud">Google Drive (tous vos appareils)</option></select><div id="new-stockage-aide" style="font-size:.88rem;color:var(--ink-faint);margin-top:.35rem"></div></div>
     <div class="modal-actions"><button class="btn-cancel" onclick="closeModal()">Annuler</button><button class="btn-create" onclick="createBook()">Créer l'œuvre →</button></div>
   </div>
 </div>
@@ -3517,8 +3579,10 @@ function scheduleSave(){
   clearTimeout(saveTimeout);
   saveTimeout=setTimeout(()=>{
     scheduleSave._enAttente = false;
+    marquerAEnvoyer(books[currentBookIdx]);
     saveBooks();
     autoSaveClioIfLinked();
+    planifierEnvoiCloud();
     recordWritingProgress(); // ← écriture suivie
     // Régénérer les sommaires si le livre en a un
     if(currentBookIdx>=0 && books[currentBookIdx].chapters.some(c=>c.sectionType==='toc'))
@@ -3578,7 +3642,10 @@ function renderBooks(){
         <div class="book-stat"><span class="book-stat-val">${(()=>{ const m=Math.ceil(tw/200); if(!m) return '—'; return m>=60?Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0')+'m':''):m+'m'; })()}</span><span class="book-stat-lbl">Lecture</span></div>
       </div>
       <div class="book-card-date">Modifié le ${new Date(book.updatedAt||book.createdAt).toLocaleDateString('fr-FR')}</div>
-      ${book.clioStatus==='missing'
+      <div class="${classeLieu(book)}" id="cloud-statut-${esc(book.id)}">${libelleCloud(book)}</div>
+      ${book.stockage==='cloud'
+        ? ''
+        : book.clioStatus==='missing'
         ? `<div class="book-card-file missing">⚠ Fichier introuvable</div>`
         : book.clioStatus==='linked'
           ? `<div class="book-card-file linked">✓ <span title="${esc(book.clioFilename)}">${esc(nomClioLisible(book.clioFilename))}</span></div>`
@@ -3587,9 +3654,9 @@ function renderBooks(){
             : `<div class="book-card-file unsaved">⚠ Pas encore sauvegardé en .clio</div>`}
       <div class="book-card-actions">
         <button class="btn-card-action btn-card-open">Ouvrir →</button>
-        ${book.clioStatus==='missing'
-          ? `<button class="btn-card-action btn-card-relink" title="Localiser le fichier">🔍</button>`
-          : `<button class="btn-card-action btn-card-save" title="Sauvegarder en .clio">💾</button>`}
+        ${book.stockage!=='cloud' && book.clioStatus==='missing'
+          ? `<button class="btn-card-action btn-card-relink" title="Localiser le fichier">🔍</button>` : ''}
+        <button class="btn-card-action btn-card-lieu" title="Où enregistrer ce livre" aria-label="Où enregistrer ce livre"><svg class="icone-compte" aria-hidden="true"><use href="#icone-${book.stockage==='cloud'?'google-drive':'dossier'}"/></svg></button>
         <button class="btn-card-action btn-card-edit" title="Modifier les infos">⋯</button>
         <button class="btn-card-action btn-card-del" title="Mettre à la corbeille">🗑</button>
       </div>
@@ -3627,7 +3694,7 @@ function renderBooks(){
       <button class="card-edit-save" data-idx="${i}">✓ Enregistrer</button>
     </div>`;
 
-    card.querySelector('.btn-card-open').onclick = e=>{ e.stopPropagation(); openBook(i); };
+    card.querySelector('.btn-card-open').onclick = e=>{ e.stopPropagation(); ouvrirLivre(book.id, e.currentTarget); };
     card.querySelector('.book-card-lock').onclick = e=>{ e.stopPropagation(); toggleBookLock(i); };
     const menuStatut = card.querySelector('.book-card-statut-menu');
     card.querySelector('.book-card-statut').onclick = e=>{
@@ -3639,10 +3706,9 @@ function renderBooks(){
     menuStatut.querySelectorAll('[data-statut]').forEach(b=>{
       b.onclick = e=>{ e.stopPropagation(); changerStatut(i, b.dataset.statut); };
     });
-    const saveBtn = card.querySelector('.btn-card-save');
     const relinkBtn = card.querySelector('.btn-card-relink');
-    if (saveBtn)  saveBtn.onclick  = e=>{ e.stopPropagation(); saveBookAsClio(i); };
     if (relinkBtn) relinkBtn.onclick = e=>{ e.stopPropagation(); relinkBook(i); };
+    card.querySelector('.btn-card-lieu').onclick = e=>{ e.stopPropagation(); ouvrirChoixLieu(book.id); };
     card.querySelector('.btn-card-del').onclick  = e=>{ e.stopPropagation(); deleteBook(i); };
     card.querySelector('.btn-card-edit').onclick = e=>{
       e.stopPropagation();
@@ -3664,7 +3730,7 @@ function renderBooks(){
       b.desc   = document.getElementById(`ep-desc-${idx}`).value.trim();
       b.goal   = parseInt(document.getElementById(`ep-goal-${idx}`).value)||80000;
       b.updatedAt = new Date().toISOString();
-      saveBooks(); renderBooks();
+      marquerAEnvoyer(b); saveBooks(); renderBooks(); planifierEnvoiCloud();
     };
     // Chaque livre se range au rayon de son statut ; un livre verrouillé
     // est achevé et descend aux « Terminés ».
@@ -3687,7 +3753,8 @@ function renderBooks(){
 function deleteBook(i){
   showConfirm({
     icon:'🗑', title:'Mettre à la corbeille ?',
-    msg:`« ${books[i].title} » et tous ses chapitres seront déplacés dans la corbeille.`,
+    msg:`« ${books[i].title} » et tous ses chapitres seront déplacés dans la corbeille.`
+      + (books[i].stockage === 'cloud' ? ' Le fichier de votre Google Drive reste en place.' : ''),
     confirmLabel:'Mettre à la corbeille',
     danger: false,
     onConfirm(){
@@ -3698,7 +3765,19 @@ function deleteBook(i){
 }
 
 /* ═══════════════════ MODAL ═══════════════════ */
-function openModal(){ document.getElementById('modal').classList.add('open'); setTimeout(()=>document.getElementById('new-title').focus(),80); }
+function openModal(){
+  document.querySelector('#new-stockage [value=cloud]').disabled = !cloudPossible();
+  document.getElementById('new-stockage').value = cloudPossible() && compteRelie() ? 'cloud' : 'local';
+  majAideStockage();
+  document.getElementById('modal').classList.add('open'); setTimeout(()=>document.getElementById('new-title').focus(),80);
+}
+function majAideStockage(){
+  const enLigne = document.getElementById('new-stockage').value === 'cloud';
+  document.getElementById('new-stockage-aide').textContent = enLigne
+    ? "Rangé dans un dossier « Clio » de votre Google Drive." + (compteRelie() ? '' : " Google vous demandera de vous connecter.")
+    : "Un livre enregistré sur cet appareil n'apparaîtra pas sur vos autres appareils.";
+  if (enLigne) chargerConnexionGoogle().catch(() => {});
+}
 function closeModal(){ document.getElementById('modal').classList.remove('open'); }
 function closeModalOutside(e){ if(e.target.id==='modal') closeModal(); }
 function createBook(){
@@ -3715,7 +3794,8 @@ function createBook(){
   ['new-title','new-author','new-desc'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('new-goal').value='80000';
   openBook(0);
-  setTimeout(()=>offerSaveAfterCreate(0), 400);
+  if (book.stockage === 'cloud') envoyerMaintenant(book);   // dans le clic : la fenêtre Google doit pouvoir s'ouvrir
+  else setTimeout(()=>offerSaveAfterCreate(0), 400);
 }
 
 /* ═══════════════════ WORKSPACE ═══════════════════ */
@@ -3774,7 +3854,7 @@ function changerStatut(i, statut) {
   b.status = statut;
   b.locked = statut === 'termine';
   b.updatedAt = new Date().toISOString();
-  saveBooks(); renderBooks();
+  marquerAEnvoyer(b); saveBooks(); renderBooks(); planifierEnvoiCloud();
 }
 
 function toggleBookLock(i) {
@@ -6004,7 +6084,8 @@ async function bookToClioBlob(book) {
 
   const { chapters, ...bookMeta } = book;
   bookMeta.updatedAt = new Date().toISOString();
-  delete bookMeta.clioStatus;
+  // Propres à cet appareil : l'emplacement et le lien en ligne n'ont pas à voyager.
+  ['clioStatus', 'stockage', 'cloud', 'cloudStatut'].forEach(k => delete bookMeta[k]);
   zip.file('book.json', JSON.stringify(bookMeta, null, 2));
 
   const chapFolder  = zip.folder('chapters');
@@ -6131,6 +6212,8 @@ function assainirLivreImporte(book) {
     return d;
   };
 
+  // Un .clio piégé ne doit pas pouvoir désigner un fichier du Drive de l'auteur.
+  ['stockage', 'cloud', 'cloudStatut'].forEach(k => delete book[k]);
   book.id = idSur(book.id);
   textes(book, ['author', 'genre', 'desc', 'bookFormat', 'createdAt', 'updatedAt', 'clioFilename']);
   book.title = texte(book.title) || 'Sans titre';
@@ -6348,6 +6431,7 @@ async function autoSaveClioIfLinked() {
   if (currentBookIdx < 0) return;
   const book = books[currentBookIdx];
   if (!book.clioFilename) return; // jamais sauvegardé → rien
+  if (book.stockage === 'cloud') return;   // un seul emplacement à la fois
   if (!HAS_FSAPI) return;         // fallback = download manuel uniquement
 
   const handle = await getFileHandle(book.id);
@@ -6463,6 +6547,10 @@ function accepteFichiersClio() {
   input.accept = androidWebView ? '*/*' : '.clio,application/zip';
 }
 setTimeout(accepteFichiersClio, 0);
+setTimeout(() => {
+  if (!cloudPossible()) document.getElementById('btn-cloud').style.display = 'none';
+  reprendreCompte();
+}, 0);
 
 function triggerOpenClio() {
   if (SOUS_TAURI) {
@@ -6525,7 +6613,7 @@ async function importClioFile(file, fileHandle) {
         msg: `« ${book.title} » est déjà dans votre bibliothèque. Remplacer par la version du fichier ?`,
         confirmLabel: 'Remplacer', danger: false,
         async onConfirm() {
-          books[existing] = book;
+          books[existing] = garderLienCloud(book, books[existing]);
           if (fileHandle) await setFileHandle(book.id, fileHandle);
           saveBooks(); renderBooks();
         }
@@ -6549,10 +6637,11 @@ async function importClioFile(file, fileHandle) {
 }
 
 /* ══════════════════════════════════════════════
-   SAUVEGARDER DEPUIS LA CARTE (💾 manuel)
+   SAUVEGARDER DEPUIS LA CARTE (fenêtre d'emplacement)
 ══════════════════════════════════════════════ */
 async function saveBookAsClio(i) {
   const book = books[i];
+  if (book.stockage === 'cloud') return envoyerMaintenant(book);
   const handle = HAS_FSAPI ? await getFileHandle(book.id) : null;
   if (handle) {
     try {
@@ -6571,10 +6660,509 @@ async function saveCurrentBookAsClio() {
   if (currentBookIdx >= 0) await saveBookAsClio(currentBookIdx);
 }
 
+/* ═══════════════════ ESPACE EN LIGNE — GOOGLE DRIVE ═══════════════════
+   Un livre dont `stockage` vaut 'cloud' a sa copie de travail ici, comme les
+   autres, et un fichier .clio dans le dossier « Clio » du Drive de l'auteur.
+   EuropaSoft n'est jamais sur le trajet : la page parle directement à Google.
+   Rien ne part vers Google tant qu'aucun livre n'est en ligne et que l'auteur
+   n'a pas ouvert le panneau Google Drive.
+
+   book.cloud = { fileId, revision, empreinte, date }
+     revision  : headRevisionId du fichier lors du dernier échange
+     empreinte : empreinte du livre à ce moment-là
+   Ces deux repères disent qui a changé depuis : nous, l'autre appareil, ou les
+   deux — auquel cas les deux versions sont gardées, jamais écrasées.
+   Voir docs/STOCKAGE-CLOUD.md. */
+// Identifiants publics, propres à Clio : ils ne donnent accès à rien seuls.
+const GOOGLE_CLIENT_WEB    = '823593952585-cbidck4pat0j2ckn2l7t9cur3bcdutci.apps.googleusercontent.com';
+const GOOGLE_CLIENT_BUREAU = '823593952585-oc1g5jss6h4cppsail83kqv5ckvgc0qm.apps.googleusercontent.com';
+// Clio ne voit que les fichiers qu'il a créés, jamais le reste du Drive.
+const GOOGLE_PORTEE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_API     = 'https://www.googleapis.com/drive/v3';
+const DRIVE_ENVOI   = 'https://www.googleapis.com/upload/drive/v3/files';
+const DRIVE_CHAMPS  = 'id,name,headRevisionId,modifiedTime,trashed';
+const DELAI_ENVOI_CLOUD = 10000;   // ms de pause avant l'envoi automatique
+
+let _jetonGoogle = null;     // { valeur, expire }
+let _dossierDrive = null;    // id du dossier « Clio », pour la session
+let _minuterieCloud = null;
+let _fileCloud = Promise.resolve();   // un seul échange à la fois
+
+const erreurCloud = (code, msg) => Object.assign(new Error(msg), { code });
+
+/* Google interdit sa page de connexion dans un WebView : l'application Android
+   n'a pas encore de voie de connexion. La version web sur tablette en a une. */
+function cloudPossible() {
+  if (SOUS_TAURI) return !/Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  return location.protocol.startsWith('http');
+}
+
+/* ── Connexion ── */
+/* Le compte relié est retenu d'une ouverture à l'autre. Sur ordinateur, le
+   trousseau garde l'autorisation. Google n'en donne pas de durable à une page
+   web : on y garde le jeton pour l'heure où il vaut, puis l'adresse du compte
+   évite de le choisir à nouveau. */
+const CLE_COMPTE = 'clio-compte-en-ligne', CLE_ADRESSE = 'clio-compte-adresse', CLE_JETON = 'clio-compte-jeton';
+const compteRelie = () => localStorage.getItem(CLE_COMPTE) === 'google';
+
+function majBoutonCloud(connecte) {
+  const b = document.getElementById('btn-cloud'), relie = compteRelie();
+  b.innerHTML = `<svg class="icone-compte" aria-hidden="true"><use href="#icone-${relie ? 'google-drive' : 'nuage-barre'}"/></svg>`
+    + (!relie ? '' : connecte ? '<span class="coche" aria-hidden="true">✓</span>' : '<span class="coche alerte" aria-hidden="true">!</span>');
+  b.title = !relie ? 'Aucun compte en ligne : en connecter un' : connecte ? 'Connecté à Google Drive' : 'Se reconnecter à Google Drive';
+  b.classList.toggle('a-reconnecter', relie && !connecte);
+}
+
+function oublierJeton() { _jetonGoogle = null; localStorage.removeItem(CLE_JETON); }
+
+/* Prend les versions plus récentes en ligne, et programme l'envoi de ce qui attend ici. */
+async function verifierLivresEnLigne() {
+  await LIVRES_PRETS;
+  for (const b of books.filter(b => b.stockage === 'cloud'))
+    await synchroniserLivre(b.id, 'ouvrir').catch(e => console.warn('Google Drive :', e.message));
+}
+
+/* Au lancement : reprend la connexion sans rien demander. */
+async function reprendreCompte() {
+  if (!cloudPossible() || !compteRelie()) return majBoutonCloud(false);
+  if (!SOUS_TAURI) {
+    chargerConnexionGoogle().catch(() => {});   // prêt si un clic doit reconnecter
+    try { _jetonGoogle = JSON.parse(localStorage.getItem(CLE_JETON)); } catch {}
+  }
+  majBoutonCloud(true);
+  try { await jetonGoogle(false); } catch { return; }   // hors ligne, ou bouton « Se reconnecter »
+  await verifierLivresEnLigne();
+}
+
+let _gisCharge = null;
+function chargerConnexionGoogle() {
+  if (SOUS_TAURI) return Promise.resolve();
+  if (!_gisCharge) _gisCharge = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = res;
+    s.onerror = () => { _gisCharge = null; s.remove(); rej(erreurCloud('reseau', 'Google est injoignable. Vérifiez votre connexion internet.')); };
+    document.head.appendChild(s);
+  });
+  return _gisCharge;
+}
+
+function retenirJeton(r) {
+  if (!String(r.scope || '').split(' ').includes(GOOGLE_PORTEE))
+    throw erreurCloud('refus', "L'accès à Google Drive n'a pas été accordé. Recommencez en cochant la case proposée par Google.");
+  _jetonGoogle = { valeur: r.access_token, expire: Date.now() + (Number(r.expires_in) || 0) * 1000 };
+  localStorage.setItem(CLE_COMPTE, 'google');
+  if (!SOUS_TAURI) localStorage.setItem(CLE_JETON, JSON.stringify(_jetonGoogle));
+  majBoutonCloud(true);
+  return _jetonGoogle.valeur;
+}
+
+async function connexionWeb() {
+  await chargerConnexionGoogle();
+  const r = await new Promise((res, rej) => {
+    google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_WEB, scope: GOOGLE_PORTEE, callback: res, login_hint: localStorage.getItem(CLE_ADRESSE) || '',
+      error_callback: e => rej(e && e.type === 'popup_failed_to_open'
+        ? erreurCloud('fenetre', 'Le navigateur a bloqué la fenêtre de connexion Google. Autorisez les fenêtres pour Clio, puis recommencez.')
+        : erreurCloud('annule', 'Connexion à Google annulée.')),
+    }).requestAccessToken({ prompt: '' });
+  });
+  if (r.error) throw erreurCloud('refus', "Google n'a pas accordé l'accès.");
+  return retenirJeton(r);
+}
+
+async function echangerJetonBureau(params) {
+  const secret = await tauriInvoke('google_secret');
+  if (!secret) throw erreurCloud('config', "Cette version de Clio a été construite sans la clé de connexion Google. L'espace en ligne n'y est pas utilisable.");
+  const rep = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', signal: AbortSignal.timeout(20000),
+    body: new URLSearchParams({ client_id: GOOGLE_CLIENT_BUREAU, client_secret: secret, ...params }),
+  });
+  const r = await rep.json();
+  if (!rep.ok) throw erreurCloud(r.error || 'refus', `Google a refusé la connexion (${r.error_description || r.error || rep.status}).`);
+  const valeur = retenirJeton(r);
+  // Trousseau indisponible : la connexion vaut alors pour cette session.
+  if (r.refresh_token) await tauriInvoke('jeton_ecrire', { jeton: r.refresh_token }).catch(e => console.warn('Trousseau :', e));
+  return valeur;
+}
+
+/* Navigateur du système, PKCE, et retour sur un port local (voir google.rs). */
+async function connexionBureau() {
+  if (!await tauriInvoke('google_secret')) return echangerJetonBureau({});   // lève l'erreur « config »
+  const b64url = o => btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const verificateur = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const etat = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const defi = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificateur)));
+  const redirect_uri = `http://127.0.0.1:${await tauriInvoke('google_ecouter')}`;
+  await tauriInvoke('plugin:opener|open_url', { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+    client_id: GOOGLE_CLIENT_BUREAU, redirect_uri, response_type: 'code', scope: GOOGLE_PORTEE,
+    code_challenge: defi, code_challenge_method: 'S256', state: etat, access_type: 'offline', prompt: 'consent',
+  }) });
+  let retour;
+  try { retour = new URLSearchParams(await tauriInvoke('google_attendre', { etat })); }
+  catch (e) { throw erreurCloud('annule', String(e)); }
+  if (!retour.get('code')) throw erreurCloud('refus', "Google n'a pas accordé l'accès.");
+  return echangerJetonBureau({ grant_type: 'authorization_code', code: retour.get('code'), code_verifier: verificateur, redirect_uri });
+}
+
+/* interactif : une fenêtre Google peut s'ouvrir — donc sur un geste de l'auteur
+   uniquement. Sinon, lève 'connexion' s'il faudrait le déranger. */
+async function jetonGoogle(interactif) {
+  if (_jetonGoogle && _jetonGoogle.expire > Date.now() + 60000) return _jetonGoogle.valeur;
+  if (SOUS_TAURI) {
+    const refresh_token = await tauriInvoke('jeton_lire').catch(() => null);
+    if (refresh_token) {
+      try { return await echangerJetonBureau({ grant_type: 'refresh_token', refresh_token }); }
+      catch (e) {
+        if (e.code !== 'invalid_grant') throw e;      // expiré ou révoqué : on redemande
+        await tauriInvoke('jeton_effacer').catch(() => {});
+      }
+    }
+  }
+  majBoutonCloud(false);
+  if (!interactif) throw erreurCloud('connexion', 'Reconnectez-vous à Google Drive.');
+  if (!SOUS_TAURI) return connexionWeb();
+  document.getElementById('cloud-etat').textContent = 'Terminez la connexion dans votre navigateur…';
+  return connexionBureau();
+}
+
+/* ── Appels à Drive ── */
+async function drive(url, options = {}) {
+  const jeton = await jetonGoogle(false);
+  const rep = await fetch(url, { ...options, headers: { ...options.headers, Authorization: 'Bearer ' + jeton } });
+  if (rep.ok) return rep;
+  if (rep.status === 401) { oublierJeton(); throw erreurCloud('connexion', 'Reconnectez-vous à Google Drive.'); }
+  if (rep.status === 404) throw erreurCloud('introuvable', "Fichier introuvable dans ce Google Drive : supprimé, ou enregistré avec un autre compte.");
+  const err = ((await rep.json().catch(() => ({}))).error) || {};
+  if (((err.errors || [])[0] || {}).reason === 'storageQuotaExceeded') throw erreurCloud('plein', 'Votre Google Drive est plein.');
+  throw erreurCloud('drive', `Google Drive a répondu : ${err.message || rep.status}`);
+}
+const driveJson = async (url, options = {}) =>
+  (await drive(url, { signal: AbortSignal.timeout(20000), ...options })).json();
+
+async function chercherDansDrive(q) {
+  const trouves = []; let page = '';
+  do {
+    const r = await driveJson(`${DRIVE_API}/files?` + new URLSearchParams({
+      q: q + ' and trashed=false', pageSize: 100, orderBy: 'modifiedTime desc',
+      fields: `nextPageToken,files(${DRIVE_CHAMPS})`, ...(page && { pageToken: page }) }));
+    trouves.push(...r.files); page = r.nextPageToken;
+  } while (page);
+  return trouves;
+}
+
+async function dossierDrive() {
+  if (_dossierDrive) return _dossierDrive;
+  const type = 'application/vnd.google-apps.folder';
+  const [existant] = await chercherDansDrive(`name='Clio' and mimeType='${type}'`);
+  _dossierDrive = (existant || await driveJson(`${DRIVE_API}/files?fields=id`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Clio', mimeType: type }) })).id;
+  return _dossierDrive;
+}
+
+/* Envoi « resumable » : l'envoi simple de Drive plafonne à 5 Mo, un livre
+   illustré les dépasse vite. */
+async function deposerDansDrive(book, blob, fileId) {
+  const meta = { name: (book.title || 'Sans titre').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_') + '.clio' };
+  if (!fileId) Object.assign(meta, { parents: [await dossierDrive()], properties: { clioId: book.id } });
+  const ouverture = await drive(`${DRIVE_ENVOI}${fileId ? '/' + encodeURIComponent(fileId) : ''}?uploadType=resumable&fields=${DRIVE_CHAMPS}`, {
+    method: fileId ? 'PATCH' : 'POST', signal: AbortSignal.timeout(20000),
+    headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/zip' },
+    body: JSON.stringify(meta) }).catch(e => { if (!fileId && e.code === 'introuvable') _dossierDrive = null; throw e; });
+  return (await drive(ouverture.headers.get('Location'), { method: 'PUT', body: blob })).json();
+}
+
+/* Empreinte du contenu, sans les champs propres à l'appareil. Le livre est lu
+   dans le tour d'appel : une frappe pendant le calcul n'y entre pas. */
+async function empreinteLivre(book) {
+  const { cloud, cloudStatut, stockage, updatedAt, clioStatus, clioFilename, ...contenu } = book;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(contenu)));
+  return [...new Uint8Array(h)].map(o => o.toString(16).padStart(2, '0')).join('');
+}
+
+async function telechargerLivre(f) {
+  const rep = await drive(`${DRIVE_API}/files/${encodeURIComponent(f.id)}?alt=media`);
+  const book = await clioToBook(await rep.blob());
+  book.stockage = 'cloud';
+  book.cloudStatut = 'ok';
+  book.cloud = { fileId: f.id, revision: f.headRevisionId, empreinte: await empreinteLivre(book), date: f.modifiedTime };
+  return book;
+}
+
+/* Un livre rechargé depuis un fichier ou un instantané garde son lien en ligne. */
+function garderLienCloud(nouveau, ancien) {
+  ['stockage', 'cloud', 'cloudStatut'].forEach(k => { if (ancien[k] !== undefined) nouveau[k] = ancien[k]; });
+  return nouveau;
+}
+
+/* ── Synchronisation ── */
+function libelleCloud(book) {
+  if (book.stockage !== 'cloud') return 'Sur cet appareil seulement';
+  const quand = book.cloud && book.cloud.date ? ' le ' + new Date(book.cloud.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+  return { ok: '✓ Enregistré dans Google Drive' + quand, envoi: 'Envoi vers Google Drive…',
+    introuvable: '⚠ Introuvable dans Google Drive' }[book.cloudStatut] || 'À envoyer vers Google Drive';
+}
+const classeLieu = book => 'book-card-lieu' + (book.stockage !== 'cloud' ? '' : { ok: ' ok', introuvable: ' missing' }[book.cloudStatut] || '');
+/* « Enregistré » ne reste pas affiché sur un livre qui vient de changer. */
+function marquerAEnvoyer(book) {
+  if (book && book.stockage === 'cloud' && book.cloudStatut === 'ok') statutCloud(book, 'attente');
+}
+/* Seule la ligne de la carte change : redessiner la bibliothèque effacerait une
+   saisie en cours dans le panneau « ⋯ ». */
+function statutCloud(book, statut) {
+  book.cloudStatut = statut;
+  const el = document.getElementById('cloud-statut-' + book.id);
+  if (el) { el.textContent = libelleCloud(book); el.className = classeLieu(book); }
+}
+
+function rafraichirApresCloud(book) {
+  saveBooks(); renderBooks();
+  if (currentBookIdx < 0 || books[currentBookIdx] !== book) return;
+  document.getElementById('ws-title').textContent = book.title;
+  if (document.getElementById('page-workspace').classList.contains('active')) { renderChapters(); loadChap(0); updateAllStats(); }
+}
+
+/* Les deux côtés ont changé. La version en ligne garde son fichier et son
+   identité ; celle de cet appareil devient un livre à part. */
+async function separerVersions(book, f) {
+  const enLigne = await telechargerLivre(f);
+  const titre = book.title;
+  book.id = uid();
+  book.title = `${titre} (version de cet appareil, ${new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })})`;
+  delete book.cloud;
+  if (books.some(b => b.id === enLigne.id)) enLigne.id = uid();
+  books.push(enLigne);              // en fin de liste : currentBookIdx reste juste
+  saveBooks(); renderBooks();
+  if (books[currentBookIdx] === book) document.getElementById('ws-title').textContent = book.title;
+  showAlert({ icon: '⚠', title: 'Deux versions de ce livre',
+    msg: `« ${titre} » a été modifié sur un autre appareil et sur celui-ci. Les deux versions sont dans votre bibliothèque : rien n'a été écrasé.` });
+}
+
+/* action : 'auto' (n'interroge Google que si le livre a changé ici),
+   'ouvrir' (récupère la version en ligne, sans attendre d'envoi),
+   'envoyer' (les deux). À la file : deux envois croisés du même livre se
+   prendraient l'un l'autre pour un second appareil. */
+function synchroniserLivre(id, action) {
+  const tache = _fileCloud.then(() => _synchroniser(id, action));
+  _fileCloud = tache.catch(() => {});
+  return tache;
+}
+async function _synchroniser(id, action) {
+  const book = books.find(b => b.id === id);
+  if (!book || book.stockage !== 'cloud') return;
+  const modifie = async () => !book.cloud || book.cloud.empreinte !== await empreinteLivre(book);
+  try {
+    if (!await modifie()) {
+      if (action === 'auto') { if (book.cloudStatut === 'attente') { statutCloud(book, 'ok'); saveBooks(); } return; }
+    } else if (book.cloudStatut !== 'introuvable') statutCloud(book, 'attente');
+
+    const f = book.cloud
+      ? await driveJson(`${DRIVE_API}/files/${encodeURIComponent(book.cloud.fileId)}?fields=${DRIVE_CHAMPS}`)
+      : (await chercherDansDrive(`properties has { key='clioId' and value='${String(book.id).replace(/[\\']/g, '\\$&')}' }`))[0];
+    if (f && f.trashed) throw erreurCloud('introuvable', "Ce fichier est dans la corbeille de votre Google Drive.");
+
+    if (f && (!book.cloud || f.headRevisionId !== book.cloud.revision)) {
+      if (await modifie()) await separerVersions(book, f);
+      else {
+        const nouveau = await telechargerLivre(f);
+        // Une frappe a pu arriver pendant le téléchargement.
+        if (await modifie()) await separerVersions(book, f);
+        else {
+          const i = books.indexOf(book);
+          if (i < 0) return;
+          nouveau.id = book.id;
+          books[i] = nouveau;
+          rafraichirApresCloud(nouveau);
+          return;
+        }
+      }
+    }
+    if (!await modifie()) { statutCloud(book, 'ok'); return; }
+    if (action === 'ouvrir') { planifierEnvoiCloud(); return; }
+
+    statutCloud(book, 'envoi');
+    // shortcut: un autre appareil qui écrit entre la vérification ci-dessus et cet
+    // envoi serait remplacé (Drive v3 n'a pas d'écriture conditionnelle) ; sa version
+    // reste dans l'historique du fichier Drive. À revoir si l'édition simultanée est visée.
+    const [empreinte, blob] = await Promise.all([empreinteLivre(book), bookToClioBlob(book)]);
+    const r = await deposerDansDrive(book, blob, book.cloud && book.cloud.fileId);
+    book.cloud = { fileId: r.id, revision: r.headRevisionId, empreinte, date: r.modifiedTime };
+    statutCloud(book, await modifie() ? 'attente' : 'ok');
+    saveBooks();
+    if (books[currentBookIdx] === book) setStatusSaved('✓ Enregistré dans Google Drive');
+  } catch (e) {
+    statutCloud(book, e.code === 'introuvable' ? 'introuvable' : 'attente');
+    saveBooks();
+    throw e;
+  }
+}
+
+/* Envoi automatique, après une pause. Un échec laisse le livre « à envoyer » :
+   la copie locale est déjà enregistrée, le prochain passage réessaie. */
+function planifierEnvoiCloud(delai = DELAI_ENVOI_CLOUD) {
+  clearTimeout(_minuterieCloud);
+  if (!cloudPossible() || !books.some(b => b.stockage === 'cloud')) return;
+  _minuterieCloud = setTimeout(() => books
+    .filter(b => b.stockage === 'cloud' && b.cloudStatut !== 'introuvable')
+    .forEach(b => synchroniserLivre(b.id, 'auto').catch(e => console.warn('Google Drive :', e.message))), delai);
+}
+
+function messageCloud(e) {
+  return e && e.code ? e.message : 'Google Drive est injoignable. Vérifiez votre connexion internet.';
+}
+
+async function envoyerMaintenant(book) {
+  try {
+    await jetonGoogle(true);
+    await synchroniserLivre(book.id, 'envoyer');
+  } catch (e) {
+    if (e.code === 'introuvable') return showConfirm({
+      icon: '☁️', title: 'Introuvable dans Google Drive', danger: false, confirmLabel: 'Enregistrer à nouveau',
+      msg: `${e.message} Votre copie est intacte sur cet appareil. L'enregistrer à nouveau dans votre Drive ?`,
+      onConfirm() { delete book.cloud; book.cloudStatut = 'attente'; envoyerMaintenant(book); } });
+    showAlert({ icon: '☁️', title: 'Pas encore en ligne',
+      msg: `${messageCloud(e)} « ${book.title} » est conservé sur cet appareil et reste « à envoyer ».` });
+  }
+}
+
+/* Ouvre un livre de la bibliothèque, en prenant d'abord la version en ligne si
+   elle est plus récente. Sans réseau ou sans connexion, la copie locale s'ouvre. */
+let _ouvertureCloud = false;
+async function ouvrirLivre(id, bouton) {
+  if (_ouvertureCloud) return;
+  const book = books.find(b => b.id === id);
+  let echec = null;
+  if (book && book.stockage === 'cloud' && cloudPossible() && navigator.onLine !== false) {
+    _ouvertureCloud = true;
+    if (bouton) bouton.textContent = 'Synchronisation…';
+    try {
+      await jetonGoogle(!SOUS_TAURI);     // sur ordinateur, on n'attend pas le navigateur
+      await synchroniserLivre(id, 'ouvrir');
+    } catch (e) { echec = e; }
+    finally { _ouvertureCloud = false; if (bouton) bouton.textContent = 'Ouvrir →'; }
+  }
+  const i = books.findIndex(b => b.id === id);
+  if (i >= 0) openBook(i);
+  if (echec) showAlert({ icon: '☁️', title: 'Copie de cet appareil',
+    msg: `${messageCloud(echec)} Clio a ouvert la copie enregistrée ici, qui n'est peut-être pas la plus récente.` });
+}
+
+/* ── Panneau Google Drive ── */
+function ouvrirPanneauCloud() {
+  document.getElementById('modal-cloud').classList.add('open');
+  chargerConnexionGoogle().catch(() => {});    // prêt avant le clic : la fenêtre s'ouvre sans être bloquée
+  afficherPanneauCloud(compteRelie());         // compte déjà choisi : ce clic suffit à reconnecter
+}
+function fermerPanneauCloud() { document.getElementById('modal-cloud').classList.remove('open'); }
+
+async function afficherPanneauCloud(interactif) {
+  const etat = document.getElementById('cloud-etat'), liste = document.getElementById('cloud-liste');
+  const connecter = document.getElementById('cloud-connecter'), quitter = document.getElementById('cloud-deconnecter');
+  const carte = document.getElementById('cloud-compte');
+  carte.hidden = true;
+  liste.innerHTML = ''; connecter.style.display = 'none';
+  quitter.style.display = compteRelie() ? '' : 'none';
+  etat.textContent = 'Connexion à Google Drive…';
+  try {
+    await jetonGoogle(interactif);
+    quitter.style.display = '';
+    const compte = (await driveJson(`${DRIVE_API}/about?fields=user(emailAddress)`)).user.emailAddress;
+    const fichiers = await chercherDansDrive(`'${await dossierDrive()}' in parents`);
+    localStorage.setItem(CLE_ADRESSE, compte);
+    document.getElementById('cloud-adresse').textContent = compte;
+    carte.hidden = false;
+    etat.textContent = fichiers.length ? 'Livres enregistrés dans votre dossier « Clio » :'
+      : "Aucun livre dans votre Google Drive pour le moment. Pour en envoyer un, cliquez sur le dossier de sa carte.";
+    verifierLivresEnLigne();
+    fichiers.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'cloud-livre';
+      b.innerHTML = `<span>${esc(f.name.replace(/\.clio$/i, ''))}</span><small>${esc(new Date(f.modifiedTime).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}</small>`;
+      b.onclick = () => ouvrirDepuisDrive(f);
+      liste.appendChild(b);
+    });
+  } catch (e) {
+    connecter.style.display = '';
+    etat.textContent = e.code === 'connexion'
+      ? 'Choisissez un service pour retrouver vos livres sur tous vos appareils. Ils sont rangés dans un dossier «\u00a0Clio\u00a0» de votre Drive. Clio ne voit aucun autre fichier.'
+      : messageCloud(e);
+  }
+}
+
+async function ouvrirDepuisDrive(f) {
+  const etat = document.getElementById('cloud-etat');
+  try {
+    etat.textContent = `Ouverture de « ${f.name} »…`;
+    let book = books.find(b => b.stockage === 'cloud' && b.cloud && b.cloud.fileId === f.id);
+    if (!book) {
+      book = await telechargerLivre(f);
+      const homonyme = books.find(b => b.id === book.id);
+      if (homonyme) {               // même livre, déjà ici sans lien avec ce fichier
+        await separerVersions(homonyme, f);
+        book = books[books.length - 1];
+      } else { books.unshift(book); saveBooks(); renderBooks(); }
+    }
+    fermerPanneauCloud();
+    await ouvrirLivre(book.id);
+  } catch (e) { etat.textContent = messageCloud(e); }
+}
+
+/* Oublie le compte sur cet appareil. Rien n'est supprimé, ni ici ni dans Drive. */
+async function deconnecterGoogle() {
+  oublierJeton(); _dossierDrive = null;
+  localStorage.removeItem(CLE_COMPTE); localStorage.removeItem(CLE_ADRESSE);
+  if (SOUS_TAURI) await tauriInvoke('jeton_effacer').catch(e => console.warn('Trousseau :', e));
+  afficherPanneauCloud(false);
+}
+
+/* ── Choix de l'emplacement, depuis le bouton d'emplacement d'une carte ── */
+let _livreLieu = null;
+function ouvrirChoixLieu(id) {
+  const book = books.find(b => b.id === id);
+  _livreLieu = id;
+  document.getElementById('lieu-titre').textContent = `Où enregistrer «\u00a0${book.title}\u00a0»\u00a0?`;
+  const enLigne = book.stockage === 'cloud';
+  document.getElementById('lieu-local').setAttribute('aria-pressed', !enLigne);
+  document.getElementById('lieu-cloud').setAttribute('aria-pressed', enLigne);
+  document.getElementById('lieu-cloud').style.display = cloudPossible() || enLigne ? '' : 'none';
+  document.getElementById('lieu-cloud-aide').textContent = enLigne && book.cloudStatut !== 'ok'
+    ? 'Pas encore à jour en ligne. Cliquez ici pour envoyer maintenant.'
+    : 'Une copie reste sur cet appareil, pour écrire sans connexion.';
+  document.getElementById('lieu-fichier').style.display = enLigne ? 'none' : '';
+  document.getElementById('lieu-note').hidden = !enLigne;
+  document.getElementById('modal-lieu').classList.add('open');
+  if (cloudPossible()) chargerConnexionGoogle().catch(() => {});
+}
+function fermerChoixLieu() { document.getElementById('modal-lieu').classList.remove('open'); }
+function validerLieu(stockage) {
+  fermerChoixLieu();
+  const book = books.find(b => b.id === _livreLieu);
+  if (!book) return;
+  if (stockage === 'cloud' && book.stockage === 'cloud' && book.cloudStatut !== 'ok') return envoyerMaintenant(book);
+  changerStockage(book, stockage);
+  saveBooks(); renderBooks();
+}
+
+function enregistrerFichierLieu() {
+  fermerChoixLieu();
+  const i = books.findIndex(b => b.id === _livreLieu);
+  if (i >= 0) saveBookAsClio(i);
+}
+
+/* L'emplacement d'un livre existant. Le lien est gardé
+   en revenant au local, pour reconnaître le même fichier si l'auteur change d'avis. */
+function changerStockage(book, stockage) {
+  if (stockage === (book.stockage === 'cloud' ? 'cloud' : 'local')) return;
+  book.stockage = stockage;
+  if (stockage === 'cloud') { book.cloudStatut = 'attente'; envoyerMaintenant(book); }
+}
+/* ═══════════════════ FIN ESPACE EN LIGNE ═══════════════════ */
+
 /* ── Proposer sauvegarde après création ── */
 async function offerSaveAfterCreate(bookIdx) {
   showConfirm({
-    icon: '💾', title: 'Sauvegarder en .clio ?',
+    icon: '📁', title: 'Sauvegarder en .clio ?',
     msg: surMobileNatif()
       ? `Votre livre « ${books[bookIdx].title} » a été créé. Voulez-vous l'enregistrer maintenant dans un fichier .clio ? ${
           plateformeNative() === 'ios'
@@ -8560,8 +9148,8 @@ async function restoreSnapshot(bookId, snapIdx) {
   const idx   = books.findIndex(b => b.id === bookId);
   if (idx < 0) return;
   book.id     = bookId; // conserver l'id
-  books[idx]  = book;
-  saveBooks();
+  books[idx]  = garderLienCloud(book, books[idx]);
+  saveBooks(); planifierEnvoiCloud();
   if (currentBookIdx === idx) { renderChapters(); loadChap(0); updateAllStats(); }
   showAlert({ icon:'✓', title:'Snapshot restauré', msg:`Version du ${new Date(snap.date).toLocaleString('fr-FR')} restaurée.` });
 }
@@ -9180,7 +9768,9 @@ function initResizers() {
 // les livres sont écrits sans attendre la fin du délai de scheduleSave().
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && scheduleSave._enAttente) saveBooks();
+  if (document.hidden) planifierEnvoiCloud(0);
 });
+window.addEventListener('online', () => planifierEnvoiCloud(0));
 setTimeout(initResizers, 0);
 setTimeout(initNoteColResizer, 0);
 setTimeout(applySettingsOnLoad, 0);

@@ -23,7 +23,7 @@ scène, vers un autre chapitre.
 
 EuropaSoft · Yoann CRAMATTE · © 2025-2026, tous droits réservés
 
-**Essayer Clio dans le navigateur :** https://yoann-cramatte.github.io/Clio/ —
+**Essayer Clio dans le navigateur :** https://europasoft-eu.github.io/Clio/ —
 installable comme application (PWA) sur ordinateur, tablette et téléphone, et
 utilisable hors ligne. Sur Android, Clio existe aussi sur Google Play.
 
@@ -38,8 +38,9 @@ utilisable hors ligne. Sur Android, Clio existe aussi sur Google Play.
 
 Clio ne collecte aucune donnée. Les livres, les notes et les réglages restent
 sur l'appareil de l'auteur et dans les fichiers `.clio` qu'il enregistre
-lui-même. Rien n'est transmis. L'application fonctionne sans compte et sans
-connexion — c'est vérifiable : elle ne contient aucun appel réseau.
+lui-même. L'application fonctionne sans compte et sans connexion. Un livre peut,
+au choix de l'auteur, être aussi enregistré dans son propre Google Drive
+(depuis 1.1.0) ; rien ne passe par EuropaSoft.
 
 Sur l'appareil, les livres et la corbeille sont enregistrés dans la base
 IndexedDB `clio-livres` du navigateur ou du WebView (depuis 1.0.2 ; avant,
@@ -116,7 +117,7 @@ posé dans `/Clio/`, il y déclare son périmètre. Rien à configurer.
 
 **GitHub Pages.** Chaque mise à jour de `main` déclenche
 `.github/workflows/pwa.yml` : tests, puis `build-web.sh`, puis mise en ligne
-sur https://yoann-cramatte.github.io/Clio/. Un test en échec bloque la publication.
+sur https://europasoft-eu.github.io/Clio/. Un test en échec bloque la publication.
 
 **Une adresse `https://` est nécessaire** à l'installation en application
 (PWA). En `http://` simple, Clio fonctionne mais ne s'installe pas — c'est une

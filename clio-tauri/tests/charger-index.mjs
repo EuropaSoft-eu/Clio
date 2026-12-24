@@ -113,6 +113,31 @@ export function chargerStockage({ indexedDB, localStorage }) {
   return { ...evaluer(code, globaux), alertes };
 }
 
+/* L'espace en ligne, face au `fetch` fourni par le test. L'interface est
+   bouchonnée et le jeton Google posé d'avance. */
+export function chargerCloud({ fetch, localStorage = fauxLocalStorage(), tauriInvoke = null, jeton = true }) {
+  const alertes = [];
+  const code = [
+    `const APP_CONFIG = { version: ${JSON.stringify(APP_INFO.version)} };
+     const SOUS_TAURI = ${!!tauriInvoke}, LIVRES_PRETS = Promise.resolve(); let books = [], currentBookIdx = -1;
+     const location = { protocol: 'https:' }, navigator = { onLine: true };
+     const elements = {};
+     const document = { getElementById: id => elements[id] ??= { classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, setAttribute() {} },
+       createElement: () => ({}), head: { appendChild() {} } };
+     function saveBooks() {} function renderBooks() {} function openBook(i) { currentBookIdx = i; }
+     function setStatusSaved() {} function showConfirm() {}`,
+    extraireLigne('const ACCENTS = '),
+    extraireLigne('const esc='),
+    extraireLigne('const uid='),
+    extraireEntre('/* ── Sérialiser un livre → Blob .clio ── */',
+                  '/* ── Écrire un blob dans un FileHandle ── */'),
+    extraireEntre('/* ═══════════════════ ESPACE EN LIGNE', '/* ═══════════════════ FIN ESPACE EN LIGNE'),
+    `${jeton ? "_jetonGoogle = { valeur: 'jeton', expire: Infinity };" : ''}
+     ({ books, elements, retenirJeton, deconnecterGoogle, reprendreCompte, jetonGoogle, marquerAEnvoyer, libelleCloud, GOOGLE_PORTEE, synchroniserLivre, chercherDansDrive, ouvrirDepuisDrive, clioToBook, bookToClioBlob, JSZip })`,
+  ].join('\n');
+  return { ...evaluer(code, { fetch, localStorage, tauriInvoke, crypto, TextEncoder, URLSearchParams, AbortSignal, showAlert: a => alertes.push(a) }), alertes };
+}
+
 /* localStorage en mémoire, avec quota facultatif (en caractères). */
 export function fauxLocalStorage(initial = {}, quota = Infinity) {
   const m = new Map(Object.entries(initial));

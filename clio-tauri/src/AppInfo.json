@@ -1,6 +1,6 @@
 {
   "appName": "Clio",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "company": "EuropaSoft",
   "developer": "Yoann CRAMATTE",
   "website": "https://www.europasoft.eu",
@@ -8,6 +8,17 @@
   "copyright": "© 2026 EuropaSoft — Tous droits réservés",
   "description": "Clio est un environnement d'écriture conçu pour les auteurs qui pensent par fragments — scènes, idées, dialogues — avant de les assembler en œuvre. Chaque chapitre est un espace de travail vivant, réorganisable à volonté.",
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-24",
+      "changes": [
+        "Espace en ligne : un livre peut être enregistré dans votre Google Drive, dossier « Clio », et repris sur un autre appareil (web et ordinateur)",
+        "Choix de l'emplacement à la création du livre, modifiable ensuite par un seul bouton sur sa carte (dossier ou logo Google Drive), qui remplace la disquette ; la carte indique si le livre est bien enregistré en ligne",
+        "Icône du compte en ligne dans la bibliothèque (logo du service, ou nuage barré si aucun) : se connecter à Google Drive, retrouver ses livres, se déconnecter ; le compte reste relié et les livres sont mis à jour à chaque ouverture",
+        "Un livre modifié sur deux appareils n'est jamais écrasé : les deux versions sont gardées",
+        "macOS : nouvelle fenêtre d'installation"
+      ]
+    },
     {
       "version": "1.0.4",
       "date": "2026-10-05",
