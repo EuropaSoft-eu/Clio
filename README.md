@@ -23,7 +23,7 @@ scène, vers un autre chapitre.
 
 EuropaSoft · Yoann CRAMATTE · © 2025-2026, tous droits réservés
 
-**Essayer Clio dans le navigateur :** https://yoann-cramatte.github.io/Clio/ —
+**Essayer Clio dans le navigateur :** https://europasoft-eu.github.io/Clio/ —
 installable comme application (PWA) sur ordinateur, tablette et téléphone, et
 utilisable hors ligne. Sur Android, Clio existe aussi sur Google Play.
 
@@ -116,7 +116,7 @@ posé dans `/Clio/`, il y déclare son périmètre. Rien à configurer.
 
 **GitHub Pages.** Chaque mise à jour de `main` déclenche
 `.github/workflows/pwa.yml` : tests, puis `build-web.sh`, puis mise en ligne
-sur https://yoann-cramatte.github.io/Clio/. Un test en échec bloque la publication.
+sur https://europasoft-eu.github.io/Clio/. Un test en échec bloque la publication.
 
 **Une adresse `https://` est nécessaire** à l'installation en application
 (PWA). En `http://` simple, Clio fonctionne mais ne s'installe pas — c'est une
