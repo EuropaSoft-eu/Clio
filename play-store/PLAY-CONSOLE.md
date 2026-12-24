@@ -117,7 +117,7 @@ il devient bloquant pour le test fermé.
 1. **Créer l'application** : « Créer une application » → champs du § 1 → 🔒 cocher les deux déclarations (règlement du programme Développeurs, lois export américaines) → Créer.
 2. **Test interne → Testeurs** : créer la liste « Moi » avec l'adresse Gmail du téléphone de test → Enregistrer.
 3. **Test interne → Créer une release** :
-   - 🔒 accepter la **signature d'application par Google Play** (la clé `~/cles/clio-release.jks` devient la clé d'importation) ;
+   - 🔒 accepter la **signature d'application par Google Play** (fait ; la clé d'importation est `~/cles/clio-importation-2.jks` depuis le 2026-12-24, une fois la réinitialisation acceptée par Google) ;
    - Yoann glisse `Clio-1.1.0-play.aab` dans la zone d'envoi ;
    - nom de la release : `1.1.0` ; notes : § 3 ;
    - Suivant → 🔒 **Enregistrer et publier**.

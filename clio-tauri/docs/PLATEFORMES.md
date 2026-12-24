@@ -156,11 +156,13 @@ keytool -genkeypair -v \
 ```
 
 Conserver ce fichier et son mot de passe **hors du dépôt et sauvegardés** :
-perdre la clé interdit toute mise à jour de l'application publiée, sans recours
-autre que la republier sous une autre identité.
+Google détient la clé de signature finale ; celle-ci n'est que la clé
+d'importation. Perdue, elle se remplace : `./nouvelle-cle-importation.sh`, puis
+Play Console → Signature d'application → Demander la réinitialisation.
 
 **2. Déclarer la clé** dans `src-tauri/gen/android/keystore.properties` — ce
-fichier est exclu du dépôt par `.gitignore`, il ne doit jamais y entrer :
+fichier est exclu du dépôt par `.gitignore`, il ne doit jamais y entrer. Il s'écrit
+par `./nouvelle-cle-importation.sh` (ou `./creer-keystore-properties.sh` pour `clio-release.jks`) :
 
 ```properties
 storeFile=/Users/<vous>/cles/clio-release.jks
