@@ -1,193 +1,113 @@
-# Clio — L'atelier de l'écrivain
+<div align="center">
 
-Traitement de texte pour romanciers, fondé sur l'écriture par fragments :
-l'auteur écrit des morceaux — une scène, une réplique, une idée — puis les
-assemble et les réordonne. Le texte final se reconstitue par concaténation à la
-lecture et à l'export.
+<img src="play-store/images/icone-512.png" alt="Logo de Clio" width="130">
 
-```
-LIVRE ─┬─ CHAPITRE ─┬─ SCÈNE ─┬─ BLOC ─┬─ titre (optionnel)
-       │            │         │        ├─ texte
-       │            │         │        ├─ note en marge
-       │            │         │        ├─ couleur d'accent
-       │            │         │        └─ images
-       │            ├─ notes du chapitre
-       │            └─ type de section (chapitre, préface, index…)
-       ├─ personnages
-       ├─ lieux
-       └─ métadonnées (titre, auteur, genre, objectif, format)
-```
+# Clio
 
-Le bloc est l'unité de pensée : il se déplace dans sa scène, vers une autre
-scène, vers un autre chapitre.
+### L'atelier de l'écrivain
 
-EuropaSoft · Yoann CRAMATTE · © 2025-2026, tous droits réservés
+**Écrivez votre roman par fragments, puis assemblez-le.**<br>
+Une scène, une réplique, une idée : Clio leur donne une place, et vous laisse tout réordonner.
 
-**Essayer Clio dans le navigateur :** https://europasoft-eu.github.io/Clio/ —
-installable comme application (PWA) sur ordinateur, tablette et téléphone, et
-utilisable hors ligne. Sur Android, Clio existe aussi sur Google Play.
+<a href="https://europasoft-eu.github.io/Clio/"><img src="docs/boutons/navigateur.svg" alt="Ouvrir Clio dans le navigateur" height="60"></a>
 
-> **Licence.** Ce dépôt est public pour consultation uniquement. Le code n'est
-> pas libre : toute copie, modification, redistribution ou réutilisation est
-> interdite sans autorisation écrite. Voir [`LICENSE`](LICENSE) ; composants
-> tiers dans [`NOTICES`](NOTICES).
+**[europasoft-eu.github.io/Clio](https://europasoft-eu.github.io/Clio/)**
 
----
+<a href="https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-macOS.dmg"><img src="docs/boutons/macos.svg" alt="Télécharger pour Mac" height="60"></a>
+<a href="https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Windows.exe"><img src="docs/boutons/windows.svg" alt="Télécharger pour Windows" height="60"></a>
+<a href="https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Linux.AppImage"><img src="docs/boutons/linux.svg" alt="Télécharger pour Linux" height="60"></a>
+<a href="https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Android.apk"><img src="docs/boutons/android.svg" alt="Télécharger pour Android" height="60"></a>
+
+Gratuit · Sans compte · Sans publicité · Fonctionne hors ligne
+
+<img src="docs/images/editeur.jpg" alt="Un chapitre ouvert dans Clio : la structure du livre à gauche, les blocs de texte et leurs notes au centre, les personnages et les lieux à droite" width="900">
+
+</div>
+
+## Pourquoi Clio ?
+
+Un roman ne s'écrit presque jamais dans l'ordre. On note un dialogue dans le train, une fin avant le début, une scène dont on ne connaît pas encore la place. Un traitement de texte classique en fait un long rouleau ; **Clio en fait des morceaux que l'on déplace.**
+
+1. **Écrivez** ce qui vient, bloc par bloc.
+2. **Déplacez** chaque bloc dans sa scène, vers une autre scène ou un autre chapitre.
+3. **Lisez** le livre d'une traite, puis exportez-le.
+
+## Ce que vous pouvez faire
+
+| Vous voulez… | Clio vous donne |
+|---|---|
+| ✍️ **Écrire par fragments** | Livres, chapitres, scènes et blocs, réorganisables par glisser-déposer |
+| 📝 **Annoter sans gêner le texte** | Notes en marge, couleurs et images sur chaque bloc |
+| 🧑 **Suivre vos personnages et vos lieux** | Une fiche pour chacun ; tapez `@Élise` ou `#Kermor` et Clio les relie |
+| 🎯 **Tenir votre objectif** | Nombre de mots, progression et écriture du jour |
+| 🌙 **Écrire au calme** | Mode focus, thème sombre et plusieurs ambiances |
+| 📖 **Relire** | Mode lecture, par chapitre ou livre entier |
+| 📤 **Partager** | Export EPUB, PDF, Word (HTML), Markdown et texte |
+| 🗑 **Ne rien perdre** | Corbeille et sauvegarde en fichier `.clio` |
+
+## En images
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/bibliotheque.jpg" alt="La bibliothèque de Clio, avec les livres rangés en brouillons et en cours"><br><b>Votre bibliothèque</b> : brouillons, livres en cours, livres terminés</td>
+<td width="50%"><img src="docs/images/editeur-nuit.jpg" alt="Le même chapitre avec le thème sombre"><br><b>Le thème sombre</b>, pour écrire tard</td>
+</tr>
+<tr>
+<td><img src="docs/images/lecture.jpg" alt="Le mode lecture, avec le texte seul sur une page claire"><br><b>Le mode lecture</b> : le texte, et rien d'autre</td>
+<td align="center"><img src="docs/images/mobile.jpg" alt="Clio sur un écran de téléphone" width="230"><br><b>Sur téléphone et tablette</b> aussi</td>
+</tr>
+</table>
+
+<sub>Les livres et l'autrice visibles sur ces images sont inventés.</sub>
+
+## Installer Clio
+
+Rien à compiler : choisissez votre appareil, téléchargez, ouvrez. Tous les fichiers sont réunis sur la **[page des téléchargements](https://github.com/EuropaSoft-eu/Clio/releases/latest)**.
+
+| Appareil | Fichier | Installation |
+|---|---|---|
+| **Mac**, puce Apple ou Intel | [Clio-macOS.dmg](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-macOS.dmg) | Ouvrez le fichier, glissez Clio dans Applications |
+| **Windows** 10 ou 11 | [Clio-Windows.exe](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Windows.exe) | Double-cliquez, suivez les étapes. Variante : [.msi](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Windows.msi) |
+| **Linux** | [Clio-Linux.AppImage](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Linux.AppImage) | Rendez le fichier exécutable, puis lancez-le. Variantes : [.deb](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Linux.deb), [.rpm](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Linux.rpm) |
+| **Android** 7 ou plus récent | [Clio-Android.apk](https://github.com/EuropaSoft-eu/Clio/releases/latest/download/Clio-Android.apk) | Ouvrez le fichier, autorisez l'installation si Android le demande |
+| **iPhone et iPad** | [Version web](https://europasoft-eu.github.io/Clio/) | Dans Safari : Partager, puis « Sur l'écran d'accueil » |
+
+<details>
+<summary><b>Un avertissement s'affiche au premier lancement ?</b></summary>
+
+<br>
+
+C'est attendu : Clio n'a pas encore de certificat payant auprès d'Apple et de Microsoft. Téléchargez toujours Clio depuis cette page.
+
+- **Mac** : fermez le message, puis ouvrez *Réglages Système → Confidentialité et sécurité* et cliquez sur **Ouvrir quand même**.
+- **Windows** : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+- **Android** : autorisez votre navigateur à installer des applications. Vous pouvez retirer cette autorisation ensuite.
+
+</details>
 
 ## Vos textes vous appartiennent
 
-Clio ne collecte aucune donnée. Les livres, les notes et les réglages restent
-sur l'appareil de l'auteur et dans les fichiers `.clio` qu'il enregistre
-lui-même. L'application fonctionne sans compte et sans connexion. Un livre peut,
-au choix de l'auteur, être aussi enregistré dans son propre Google Drive
-(depuis 1.1.0) ; rien ne passe par EuropaSoft.
+- **Vos livres restent sur votre appareil.** EuropaSoft ne les reçoit pas et ne peut pas les lire.
+- **Ni compte, ni publicité, ni suivi.** Lisez la [politique de confidentialité](https://europasoft-eu.github.io/Clio/confidentialite.html).
+- **Un format ouvert à la lecture.** Un fichier `.clio` contient un livre entier, et sa [norme est publiée](FORMAT-CLIO.md).
 
-Sur l'appareil, les livres et la corbeille sont enregistrés dans la base
-IndexedDB `clio-livres` du navigateur ou du WebView (depuis 1.0.2 ; avant,
-dans `localStorage`, dont le quota saturait vite). Les réglages restent dans
-`localStorage`. Le fichier `.clio` demeure la seule copie qui survive à
-l'effacement des données du navigateur.
+> 💡 **Pensez à enregistrer vos livres en `.clio`.** C'est votre copie de secours si vous changez d'appareil ou effacez les données de votre navigateur.
 
----
+**Bientôt :** retrouver ses livres d'un appareil à l'autre avec son propre Google Drive. La fonction est en test et n'est pas encore ouverte à tous.
 
-## Une seule source, plusieurs cibles
+## Une question, une idée ?
 
-`clio-tauri/src/index.html` est **la base commune**. Ce fichier unique contient
-toute l'application — structure, style et code. Il sert à la fois la version
-web et toutes les applications empaquetées.
-
-| Cible | Comment |
-|---|---|
-| Web / PWA | `clio-tauri/build-web.sh` produit un dossier statique à déposer |
-| Android | `clio-tauri/build-android.sh` produit un APK |
-| iOS, macOS, Windows, Linux | Tauri, depuis la même source |
-
-Le code propre à l'empaquetage passe par le drapeau `SOUS_TAURI`. Sur le web ce
-drapeau vaut `false` et le comportement d'origine s'applique. **Toute correction
-se fait dans la base commune**, jamais dans une copie propre à une plateforme :
-une correction faite ailleurs ne profiterait qu'à une seule cible.
-
-### Ce que le HTML embarque
-
-L'application ne dépend d'aucun service extérieur. JSZip et les trois familles
-de polices sont livrés avec elle, dans `vendor/` et `fonts/`. Le fichier
-`index.html` n'est donc **pas** autonome : il faut déployer le dossier entier.
+Écrivez à **[accueil@europasoft.eu](mailto:accueil@europasoft.eu)** ou visitez **[europasoft.eu](https://www.europasoft.eu)**.
 
 ---
 
-## Organisation du dépôt
+<div align="center">
+<sub>
 
-```
-clio-tauri/
-├── src/                    LA SOURCE
-│   ├── index.html          l'application complète
-│   ├── fonts.css, fonts/   Playfair Display, Crimson Pro, IM Fell English
-│   ├── vendor/             JSZip
-│   ├── AppInfo.json        identité de l'application et journal des versions,
-│   │                       seule source de la version (lue par la page)
-│   └── service-worker.js   démarrage hors ligne de la version web
-├── src-tauri/              empaquetage Tauri (Rust, manifeste Android)
-├── docs/PLATEFORMES.md     contraintes par plateforme, pièges de compilation
-├── tests/                  tests automatisés (format .clio, stockage des livres)
-├── sync-version.sh         aligne package.json et Cargo.toml sur AppInfo.json
-├── build-web.sh            produit le dossier web
-└── build-android.sh        produit l'APK
+**Clio** est développé par **EuropaSoft** · Yoann CRAMATTE · © 2025-2026, tous droits réservés
 
-FORMAT-CLIO.md              norme du format .clio, autonome
-Clio 0.0.1/                 version HTML d'origine, avant le portage
-```
+L'application est gratuite pour un usage personnel. Le code est public pour consultation seulement : voir la [licence](LICENSE) et les [composants tiers](NOTICES).<br>
+Pour les curieux : [notes de développement](docs/DEVELOPPEMENT.md). Les marques et logos cités appartiennent à leurs propriétaires.
 
-Les sorties de compilation ne sont pas versionnées : `web/`, `target/`,
-`node_modules/` et les APK se régénèrent par les scripts.
-
----
-
-## Déployer la version web
-
-```bash
-cd clio-tauri
-./build-web.sh
-```
-
-Le dossier `web/Clio/` (environ 1,4 Mo) se dépose tel quel sur n'importe quel
-hébergement statique. L'application répond alors sur `<votre-site>/Clio/`.
-
-Le manifeste (`manifest.webmanifest`) n'emploie que des chemins relatifs :
-posé dans `/Clio/`, il y déclare son périmètre. Rien à configurer.
-
-**GitHub Pages.** Chaque mise à jour de `main` déclenche
-`.github/workflows/pwa.yml` : tests, puis `build-web.sh`, puis mise en ligne
-sur https://europasoft-eu.github.io/Clio/. Un test en échec bloque la publication.
-
-**Une adresse `https://` est nécessaire** à l'installation en application
-(PWA). En `http://` simple, Clio fonctionne mais ne s'installe pas — c'est une
-règle des navigateurs, pas un choix de Clio.
-
-Une fois installée, l'application démarre **sans réseau** : le service worker
-garde ses fichiers en cache. Pour publier une mise à jour, relancer
-`build-web.sh` et redéposer le dossier ; les utilisateurs la reçoivent au
-lancement suivant, l'ancien cache étant écarté automatiquement.
-
----
-
-## Compiler l'application Android
-
-```bash
-cd clio-tauri
-./build-android.sh            # APK de débogage, arm64
-./build-android.sh --release  # APK de distribution, signature requise
-```
-
-Le script exporte lui-même les chemins du JDK, du SDK et du NDK, absents du
-`PATH` par défaut. Les pièges rencontrés — et les raisons de chaque réglage —
-sont consignés dans `docs/PLATEFORMES.md`. À lire avant toute modification de
-la configuration d'empaquetage.
-
----
-
-## Lancer les tests
-
-```bash
-cd clio-tauri
-npm install   # une fois : installe aussi fake-indexeddb, seule dépendance des tests
-npm test
-```
-
-Les tests utilisent le lanceur intégré de Node (`node --test`, Node 18 ou
-plus). Ils ne recopient aucune logique : `tests/charger-index.mjs` découpe
-`src/index.html` entre des repères (commentaires de section, débuts de
-déclaration) et évalue ces extraits tels quels dans un bac à sable `node:vm`,
-avec le `vendor/jszip.min.js` livré. Si un repère disparaît, le chargement
-échoue au lieu de tester autre chose que l'application.
-
-- `format-clio.test.mjs` : aller-retour d'un livre riche (tous types de
-  section, scènes, blocs, notes, images, entités, caractères spéciaux) par
-  `bookToClioBlob` puis `clioToBook`, conformité de l'archive à
-  `FORMAT-CLIO.md`, et archives piégées (balisage dans les champs, chemins
-  `../`, images qui n'en sont pas, pollution de prototype).
-- `stockage-livres.test.mjs` : migration localStorage → IndexedDB, écritures
-  regroupées, repli localStorage, protections contre l'écrasement de la
-  bibliothèque. IndexedDB y est simulée par `fake-indexeddb` (pur JavaScript,
-  aucune dépendance).
-
-Ces tests valident la logique, pas les WebView : le comportement sur appareil
-reste à vérifier à la main.
-
----
-
-## Le format `.clio`
-
-Un `.clio` contient une œuvre et une seule : le livre, ses chapitres, ses
-scènes, ses blocs et ses images, dans une archive ZIP.
-
-```
-<archive>.clio
-├── manifest.json
-├── book.json
-├── chapters/ch-001.json …
-└── images/
-```
-
-[`FORMAT-CLIO.md`](FORMAT-CLIO.md) décrit la norme de façon autonome : elle
-suffit à écrire un lecteur ou un producteur de `.clio` sans disposer du code de
-Clio.
+</sub>
+</div>
