@@ -185,6 +185,15 @@ test('ordinateur : reconnexion par le trousseau, jeton jamais dans localStorage,
   assert.match(bouton(e), /Se reconnecter/);
 });
 
+test('version publique sans clé Google : le bouton disparaît, rien ne part', async () => {
+  const d = fauxDrive(), localStorage = fauxLocalStorage({ 'clio-compte-en-ligne': 'google' });
+  const e = chargerCloud({ ...d, localStorage, tauriInvoke: async () => null, jeton: false }).exporte;
+  await e.reprendreCompte();
+  await e.surveillerLivres(false);
+  assert.equal(e.elements['btn-cloud'].style.display, 'none');
+  assert.equal(d.appels.length, 0);
+});
+
 test('à l’ouverture de Clio, les changements faits ailleurs arrivent sans ouvrir le livre', async () => {
   const { d, a, b, lb } = await deuxAppareils();
   const autre = { ...livre('second'), id: 'livre2', title: 'Autre' };

@@ -6559,10 +6559,7 @@ function accepteFichiersClio() {
   input.accept = androidWebView ? '*/*' : '.clio,application/zip';
 }
 setTimeout(accepteFichiersClio, 0);
-setTimeout(() => {
-  if (!cloudPossible()) document.getElementById('btn-cloud').style.display = 'none';
-  reprendreCompte();
-}, 0);
+setTimeout(() => reprendreCompte(), 0);
 
 function triggerOpenClio() {
   if (SOUS_TAURI) {
@@ -6704,8 +6701,9 @@ const erreurCloud = (code, msg) => Object.assign(new Error(msg), { code });
 
 /* Google interdit sa page de connexion dans un WebView : l'application Android
    n'a pas encore de voie de connexion. La version web sur tablette en a une. */
+let _sansCle = false;        // version publique, construite sans la clé Google : pas d'espace en ligne
 function cloudPossible() {
-  if (SOUS_TAURI) return !/Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  if (SOUS_TAURI) return !_sansCle && !/Android|iPhone|iPad/i.test(navigator.userAgent || '');
   return location.protocol.startsWith('http');
 }
 
@@ -6737,7 +6735,9 @@ async function verifierLivresEnLigne() {
 
 /* Au lancement : reprend la connexion sans rien demander. */
 async function reprendreCompte() {
-  if (!cloudPossible() || !compteRelie()) return majBoutonCloud(false);
+  if (SOUS_TAURI && cloudPossible()) _sansCle = !await tauriInvoke('google_secret').catch(() => null);
+  if (!cloudPossible()) { document.getElementById('btn-cloud').style.display = 'none'; return; }
+  if (!compteRelie()) return majBoutonCloud(false);
   if (!SOUS_TAURI) {
     chargerConnexionGoogle().catch(() => {});   // prêt si un clic doit reconnecter
     try { _jetonGoogle = JSON.parse(localStorage.getItem(CLE_JETON)); } catch {}

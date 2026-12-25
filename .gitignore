@@ -47,3 +47,6 @@ clio-tauri/src-tauri/secrets/
 
 # ── Mémoire Graphify : se régénère avec /graphify ─────────────────────
 graphify-out/
+
+# Copies de secours locales
+Clio-sauvegardes/
