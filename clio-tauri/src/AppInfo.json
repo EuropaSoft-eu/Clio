@@ -15,6 +15,7 @@
         "Espace en ligne : un livre peut être enregistré dans votre Google Drive, dossier « Clio », et repris sur un autre appareil (web et ordinateur)",
         "Choix de l'emplacement à la création du livre, modifiable ensuite par un seul bouton sur sa carte (dossier ou logo Google Drive), qui remplace la disquette ; la carte indique si le livre est bien enregistré en ligne",
         "Icône du compte en ligne dans la bibliothèque (logo du service, ou nuage barré si aucun) : se connecter à Google Drive, retrouver ses livres, se déconnecter ; le compte reste relié et les livres sont mis à jour à chaque ouverture",
+        "À la connexion du compte, tous les livres du dossier « Clio » arrivent d'eux-mêmes dans la bibliothèque, ainsi que ceux créés ensuite sur un autre appareil",
         "Clio resté ouvert récupère tout seul ce qui a été écrit sur un autre appareil (au retour sur la fenêtre, avant d'écrire et toutes les deux minutes) et l'annonce",
         "Un livre modifié sur deux appareils n'est jamais écrasé : les deux versions sont gardées",
         "macOS : nouvelle fenêtre d'installation"

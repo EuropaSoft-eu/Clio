@@ -412,9 +412,10 @@ body::before {
 .choix-lieu > span:first-of-type { flex: 1; }
 .choix-lieu small { display: block; color: var(--ink-faint); line-height: 1.3; }
 .choix-lieu[aria-pressed=false] .coche { visibility: hidden; }
-.cloud-livre { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; width: 100%; text-align: left; background: transparent; color: var(--ink); border: none; border-bottom: 1px solid var(--parchment-dark); padding: .7rem .4rem; cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1.05rem; }
+.cloud-livre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; text-align: left; background: transparent; color: var(--ink); border: none; border-bottom: 1px solid var(--parchment-dark); padding: .7rem .4rem; cursor: pointer; font-family: 'Crimson Pro', serif; font-size: 1.05rem; }
 .cloud-livre:hover, .cloud-livre:focus-visible { background: var(--parchment); }
-.cloud-livre small { color: var(--ink-faint); white-space: nowrap; }
+.cloud-livre small { display: block; color: var(--ink-faint); }
+.cloud-livre strong { flex-shrink: 0; color: var(--gold); border: 1px solid var(--gold); padding: .3rem .7rem; font-size: .95rem; }
 
 /* ── WORKSPACE ── */
 .workspace { flex: 1; display: flex; overflow: hidden; }
@@ -3764,11 +3765,12 @@ function deleteBook(i){
   showConfirm({
     icon:'🗑', title:'Mettre à la corbeille ?',
     msg:`« ${books[i].title} » et tous ses chapitres seront déplacés dans la corbeille.`
-      + (books[i].stockage === 'cloud' ? ' Le fichier de votre Google Drive reste en place.' : ''),
+      + (books[i].stockage === 'cloud' ? ' Le fichier de votre Google Drive reste en place, et le livre ne reviendra pas tout seul sur cet appareil.' : ''),
     confirmLabel:'Mettre à la corbeille',
     danger: false,
     onConfirm(){
       trashAdd({ type:'book', name:books[i].title, data:JSON.parse(JSON.stringify(books[i])) });
+      retenirRetrait(books[i]);
       books.splice(i,1); saveBooks(); renderBooks();
     }
   });
@@ -6690,7 +6692,7 @@ const GOOGLE_CLIENT_BUREAU = '823593952585-oc1g5jss6h4cppsail83kqv5ckvgc0qm.apps
 const GOOGLE_PORTEE = 'https://www.googleapis.com/auth/drive.file';
 const DRIVE_API     = 'https://www.googleapis.com/drive/v3';
 const DRIVE_ENVOI   = 'https://www.googleapis.com/upload/drive/v3/files';
-const DRIVE_CHAMPS  = 'id,name,headRevisionId,modifiedTime,trashed';
+const DRIVE_CHAMPS  = 'id,name,headRevisionId,modifiedTime,trashed,properties';
 const DELAI_ENVOI_CLOUD = 10000;   // ms de pause avant l'envoi automatique
 
 let _jetonGoogle = null;     // { valeur, expire }
@@ -6730,6 +6732,7 @@ async function verifierLivresEnLigne() {
   await LIVRES_PRETS;
   for (const b of books.filter(b => b.stockage === 'cloud'))
     await synchroniserLivre(b.id, 'ouvrir').catch(e => console.warn('Google Drive :', e.message));
+  await importerLivresEnLigne().catch(e => console.warn('Google Drive :', e.message));
 }
 
 /* Au lancement : reprend la connexion sans rien demander. */
@@ -6831,9 +6834,10 @@ async function jetonGoogle(interactif) {
   }
   majBoutonCloud(false);
   if (!interactif) throw erreurCloud('connexion', 'Reconnectez-vous à Google Drive.');
-  if (!SOUS_TAURI) return connexionWeb();
-  document.getElementById('cloud-etat').textContent = 'Terminez la connexion dans votre navigateur…';
-  return connexionBureau();
+  if (SOUS_TAURI) document.getElementById('cloud-etat').textContent = 'Terminez la connexion dans votre navigateur…';
+  const jeton = await (SOUS_TAURI ? connexionBureau() : connexionWeb());
+  verifierLivresEnLigne();      // quel que soit le bouton qui a servi à se connecter
+  return jeton;
 }
 
 /* ── Appels à Drive ── */
@@ -6893,7 +6897,8 @@ async function empreinteLivre(book) {
 
 async function telechargerLivre(f) {
   const rep = await drive(`${DRIVE_API}/files/${encodeURIComponent(f.id)}?alt=media`);
-  const book = await clioToBook(await rep.blob());
+  const blob = await rep.blob();
+  const book = await clioToBook(blob).catch(() => { throw erreurCloud('illisible', `« ${f.name} » est illisible.`); });
   book.stockage = 'cloud';
   book.cloudStatut = 'ok';
   book.cloud = { fileId: f.id, revision: f.headRevisionId, empreinte: await empreinteLivre(book), date: f.modifiedTime };
@@ -6973,8 +6978,9 @@ async function separerVersions(book, f) {
    'ouvrir' (récupère la version en ligne, sans attendre d'envoi),
    'envoyer' (les deux). À la file : deux envois croisés du même livre se
    prendraient l'un l'autre pour un second appareil. */
-function synchroniserLivre(id, action) {
-  const tache = _fileCloud.then(() => _synchroniser(id, action));
+const synchroniserLivre = (id, action) => enFileCloud(() => _synchroniser(id, action));
+function enFileCloud(action) {
+  const tache = _fileCloud.then(action);
   _fileCloud = tache.catch(() => {});
   return tache;
 }
@@ -7029,6 +7035,67 @@ async function _synchroniser(id, action) {
   }
 }
 
+/* ── Livres du dossier en ligne ──
+   Tous arrivent seuls dans la bibliothèque, à la connexion puis à chaque
+   vérification. Seuls restent dehors ceux que l'auteur a mis à la corbeille ici. */
+const CLE_RETIRES = 'clio-livres-retires';
+const livresRetires = () => JSON.parse(localStorage.getItem(CLE_RETIRES) || '[]');
+function retenirRetrait(book) {
+  if (book.cloud) localStorage.setItem(CLE_RETIRES, JSON.stringify([...new Set([...livresRetires(), book.cloud.fileId])]));
+}
+const _illisibles = new Set();      // pas de nouveau téléchargement toutes les deux minutes
+
+/* Déjà ici : relié à ce fichier, ou même livre relié ailleurs ou en attente d'envoi. */
+const dejaIci = f => books.some(b => (b.cloud && b.cloud.fileId === f.id)
+  || (f.properties && b.id === f.properties.clioId && (b.cloud || b.stockage === 'cloud')));
+
+async function importerFichier(f) {
+  const relie = books.find(b => b.stockage === 'cloud' && b.cloud && b.cloud.fileId === f.id);
+  if (relie) return relie;
+  const book = await telechargerLivre(f);
+  const homonyme = books.find(b => b.id === book.id);
+  if (!homonyme) {
+    books.push(book);               // en fin de liste : currentBookIdx reste juste
+    saveBooks(); renderBooks();
+    return book;
+  }
+  // Même livre déjà ici sans lien : identique, on le relie ; différent, on garde les deux.
+  const empreinte = await empreinteLivre(homonyme);
+  const relu = await clioToBook(await bookToClioBlob(homonyme));   // mêmes conversions des deux côtés
+  if (await empreinteLivre(relu) !== book.cloud.empreinte) {
+    await separerVersions(homonyme, f);
+    return books[books.length - 1];
+  }
+  garderLienCloud(homonyme, book).cloud.empreinte = empreinte;
+  saveBooks(); renderBooks();
+  return homonyme;
+}
+
+let _importCloud = null;            // un seul passage à la fois, partagé
+function importerLivresEnLigne() {
+  return _importCloud ??= _importerLivres().finally(() => { _importCloud = null; });
+}
+async function _importerLivres() {
+  await LIVRES_PRETS;
+  const fichiers = await enFileCloud(async () => chercherDansDrive(`'${await dossierDrive()}' in parents`));
+  const manquants = fichiers.filter(f => !dejaIci(f) && !livresRetires().includes(f.id) && !_illisibles.has(f.id));
+  const ajoutes = [];
+  try {
+    for (const [i, f] of manquants.entries()) {
+      document.getElementById('cloud-etat').textContent = `Import de « ${f.name.replace(/\.clio$/i, '')} » (${i + 1} sur ${manquants.length})…`;
+      try { ajoutes.push((await enFileCloud(() => importerFichier(f))).title); }
+      catch (e) {
+        if (e.code === 'illisible') _illisibles.add(f.id);
+        else if (e.code !== 'introuvable') throw e;
+      }
+    }
+  } finally {
+    if (ajoutes.length) avisCloud(ajoutes.length === 1 ? `«\u00a0${ajoutes[0]}\u00a0» a été ajouté depuis Google Drive.`
+      : `${ajoutes.length} livres ajoutés depuis Google Drive${ajoutes.length > 3 ? '' : ' : ' + ajoutes.map(t => `«\u00a0${t}\u00a0»`).join(', ')}.`);
+  }
+  return fichiers;
+}
+
 /* Envoi automatique, après une pause. Un échec laisse le livre « à envoyer » :
    la copie locale est déjà enregistrée, le prochain passage réessaie. */
 function planifierEnvoiCloud(delai = DELAI_ENVOI_CLOUD) {
@@ -7047,8 +7114,7 @@ const DELAI_VERIF_CLOUD = 120000, ATTENTE_VERIF_CLOUD = 5000;
 let _verifCloud = Date.now(), _expirationDite = false;
 const livreOuvertEnLigne = () => document.getElementById('page-workspace').classList.contains('active')
   && books[currentBookIdx] && books[currentBookIdx].stockage === 'cloud' ? books[currentBookIdx] : null;
-const surveillanceActive = () => cloudPossible() && compteRelie() && navigator.onLine !== false
-  && books.some(b => b.stockage === 'cloud');
+const surveillanceActive = () => cloudPossible() && compteRelie() && navigator.onLine !== false;
 
 async function surveillerLivres(retenir) {
   if (!surveillanceActive()) return;
@@ -7067,7 +7133,7 @@ async function surveillerLivres(retenir) {
     _expirationDite = false;
     if (ouvert) await synchroniserLivre(ouvert.id, 'ouvrir');
   } catch (e) {
-    if (e.code !== 'connexion') return;
+    if (e.code !== 'connexion' || !books.some(b => b.stockage === 'cloud')) return;
     if (!_expirationDite) avisCloud('La connexion à Google Drive a expiré : Clio ne voit plus les changements faits ailleurs.', 'Se reconnecter', ouvrirPanneauCloud);
     _expirationDite = true;
     return;
@@ -7142,17 +7208,19 @@ async function afficherPanneauCloud(interactif) {
     await jetonGoogle(interactif);
     quitter.style.display = '';
     const compte = (await driveJson(`${DRIVE_API}/about?fields=user(emailAddress)`)).user.emailAddress;
-    const fichiers = await chercherDansDrive(`'${await dossierDrive()}' in parents`);
+    const fichiers = await importerLivresEnLigne();
     localStorage.setItem(CLE_ADRESSE, compte);
     document.getElementById('cloud-adresse').textContent = compte;
     carte.hidden = false;
-    etat.textContent = fichiers.length ? 'Livres enregistrés dans votre dossier « Clio » :'
-      : "Aucun livre dans votre Google Drive pour le moment. Pour en envoyer un, cliquez sur le dossier de sa carte.";
+    const absents = fichiers.filter(f => !dejaIci(f)).length;
+    etat.textContent = !fichiers.length ? "Aucun livre dans votre Google Drive pour le moment. Pour en envoyer un, cliquez sur le dossier de sa carte."
+      : absents ? 'Livres de votre dossier « Clio ». Ceux marqués « Ajouter » ne sont pas sur cet appareil :'
+      : 'Tous les livres de votre dossier « Clio » sont dans votre bibliothèque :';
     verifierLivresEnLigne();
     fichiers.forEach(f => {
       const b = document.createElement('button');
       b.className = 'cloud-livre';
-      b.innerHTML = `<span>${esc(f.name.replace(/\.clio$/i, ''))}</span><small>${esc(new Date(f.modifiedTime).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}</small>`;
+      b.innerHTML = `<span>${esc(f.name.replace(/\.clio$/i, ''))}<small>${esc(new Date(f.modifiedTime).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }))}</small></span><strong>${dejaIci(f) ? 'Ouvrir →' : '＋ Ajouter'}</strong>`;
       b.onclick = () => ouvrirDepuisDrive(f);
       liste.appendChild(b);
     });
@@ -7168,15 +7236,8 @@ async function ouvrirDepuisDrive(f) {
   const etat = document.getElementById('cloud-etat');
   try {
     etat.textContent = `Ouverture de « ${f.name} »…`;
-    let book = books.find(b => b.stockage === 'cloud' && b.cloud && b.cloud.fileId === f.id);
-    if (!book) {
-      book = await telechargerLivre(f);
-      const homonyme = books.find(b => b.id === book.id);
-      if (homonyme) {               // même livre, déjà ici sans lien avec ce fichier
-        await separerVersions(homonyme, f);
-        book = books[books.length - 1];
-      } else { books.unshift(book); saveBooks(); renderBooks(); }
-    }
+    const book = await enFileCloud(() => importerFichier(f));
+    localStorage.setItem(CLE_RETIRES, JSON.stringify(livresRetires().filter(id => id !== f.id)));
     fermerPanneauCloud();
     await ouvrirLivre(book.id);
   } catch (e) { etat.textContent = messageCloud(e); }
@@ -7185,7 +7246,7 @@ async function ouvrirDepuisDrive(f) {
 /* Oublie le compte sur cet appareil. Rien n'est supprimé, ni ici ni dans Drive. */
 async function deconnecterGoogle() {
   oublierJeton(); _dossierDrive = null;
-  localStorage.removeItem(CLE_COMPTE); localStorage.removeItem(CLE_ADRESSE);
+  [CLE_COMPTE, CLE_ADRESSE, CLE_RETIRES].forEach(k => localStorage.removeItem(k));
   if (SOUS_TAURI) await tauriInvoke('jeton_effacer').catch(e => console.warn('Trousseau :', e));
   afficherPanneauCloud(false);
 }

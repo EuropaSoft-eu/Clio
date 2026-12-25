@@ -58,7 +58,11 @@ L'objectif est de permettre à l'auteur de travailler sur plusieurs appareils et
 - **Google Drive** : dossier `Clio/` à la racine de « Mon Drive », créé par l'app. Périmètre OAuth `drive.file` : l'app ne voit que les fichiers qu'elle a créés ou ouverts. Le dossier est visible dans l'interface Drive.
 - **OneDrive** : dossier d'application visible (Applications/Clio), accès par `Files.ReadWrite.AppFolder`.
 - **Nom de fichier** : `Clio/<uuid>.clio`. Le titre est lu dans le fichier, pas dans le nom.
-- **Liste** : au démarrage, l'app liste le dossier pour afficher les livres présents, y compris ceux créés depuis un autre appareil.
+- **Import automatique**, quel que soit le fournisseur : à la connexion, au démarrage et à chaque vérification (§8.1), tous les livres du dossier absents de l'appareil sont importés et reliés, sans rien à cocher, puis annoncés. Exceptions :
+  - un livre mis à la corbeille sur cet appareil n'y revient pas seul ; il reste dans la fenêtre « Compte en ligne » avec « Ajouter ». Se déconnecter oublie cette exception ;
+  - un livre remis « Sur cet appareil seulement » le reste ;
+  - le même livre déjà présent sans lien est relié s'il est identique ; sinon les deux versions sont gardées.
+- **Limite Google Drive** : avec `drive.file`, Clio ne voit pas un `.clio` déposé à la main dans le dossier. Il faut l'ouvrir avec « Ouvrir un .clio », puis choisir Google Drive.
 - **Livre introuvable** (supprimé ou déplacé dans le fournisseur) : l'app affiche « Livre introuvable dans l'espace en ligne » et propose de le retirer de la liste ou de le réenregistrer depuis la copie locale si elle existe. Elle ne supprime jamais la copie locale automatiquement.
 
 ## 6. Connexion et stockage
@@ -139,9 +143,10 @@ Tauri ne compile pas pour Linux ou Windows depuis un Mac : voir `docs/PLATEFORME
 4. Une modification faite hors ligne est conservée et envoyée au retour du réseau.
 5. Deux versions divergentes ne s'écrasent jamais ; un conflit est signalé et les deux versions sont conservées.
 6. Un Clio resté ouvert et sans modification locale récupère la dernière version au retour de l'auteur, l'annonce, et ne crée pas de seconde copie.
-7. Un livre supprimé côté fournisseur est signalé « Introuvable », sans suppression de la copie locale.
-8. La déconnexion supprime le jeton de l'appareil et rien d'autre.
-9. Les deux chemins (web et app Tauri) sont testés sur chaque plateforme du §10 avant livraison. Les étapes non testées sont signalées comme telles.
+7. À la connexion d'un compte, tous les livres du dossier apparaissent dans la bibliothèque sans autre action, une seule fois.
+8. Un livre supprimé côté fournisseur est signalé « Introuvable », sans suppression de la copie locale.
+9. La déconnexion supprime le jeton de l'appareil et rien d'autre.
+10. Les deux chemins (web et app Tauri) sont testés sur chaque plateforme du §10 avant livraison. Les étapes non testées sont signalées comme telles.
 
 ## 12. Décisions à valider
 

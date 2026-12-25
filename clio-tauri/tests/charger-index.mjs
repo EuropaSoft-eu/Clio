@@ -134,7 +134,7 @@ export function chargerCloud({ fetch, localStorage = fauxLocalStorage(), tauriIn
                   '/* ── Écrire un blob dans un FileHandle ── */'),
     extraireEntre('/* ═══════════════════ ESPACE EN LIGNE', '/* ═══════════════════ FIN ESPACE EN LIGNE'),
     `${jeton ? "_jetonGoogle = { valeur: 'jeton', expire: Infinity };" : ''}
-     ({ books, elements, surveillerLivres, avantFrappe, openBook, choisirChapitre: i => { currentChapIdx = i; }, chapitre: () => currentChapIdx, vieillir: ms => { _verifCloud -= ms; }, retenirJeton, deconnecterGoogle, reprendreCompte, jetonGoogle, marquerAEnvoyer, libelleCloud, GOOGLE_PORTEE, synchroniserLivre, chercherDansDrive, ouvrirDepuisDrive, clioToBook, bookToClioBlob, JSZip })`,
+     ({ books, elements, surveillerLivres, avantFrappe, openBook, choisirChapitre: i => { currentChapIdx = i; }, chapitre: () => currentChapIdx, vieillir: ms => { _verifCloud -= ms; }, retenirJeton, deconnecterGoogle, reprendreCompte, jetonGoogle, marquerAEnvoyer, libelleCloud, GOOGLE_PORTEE, synchroniserLivre, chercherDansDrive, ouvrirDepuisDrive, importerLivresEnLigne, retenirRetrait, clioToBook, bookToClioBlob, JSZip })`,
   ].join('\n');
   return { ...evaluer(code, { fetch, localStorage, tauriInvoke, crypto, TextEncoder, URLSearchParams, AbortSignal, showAlert: a => alertes.push(a) }), alertes };
 }

@@ -9,7 +9,7 @@ function fauxDrive() {
   const fichiers = new Map(), envois = new Map(), appels = [];
   let n = 0, panne = false;
   const json = (o, statut = 200, headers = {}) => new Response(JSON.stringify(o), { status: statut, headers });
-  const vue = f => ({ id: f.id, name: f.name, headRevisionId: f.rev, modifiedTime: '2026-12-23T20:00:00Z', trashed: !!f.trashed });
+  const vue = f => ({ id: f.id, name: f.name, headRevisionId: f.rev, modifiedTime: '2026-12-23T20:00:00Z', trashed: !!f.trashed, properties: f.properties });
   async function fetch(url, o = {}) {
     if (panne) throw new TypeError('Failed to fetch');
     const u = new URL(url), m = o.method || 'GET', id = decodeURIComponent(u.pathname.split('/files/')[1] || '');
@@ -170,7 +170,7 @@ test('ordinateur : reconnexion par le trousseau, jeton jamais dans localStorage,
   const tauriInvoke = async c => ({ jeton_lire: 'durable', google_secret: 'cle' })[c];
   const ouvrir = fetch => chargerCloud({ fetch, localStorage, tauriInvoke, jeton: false }).exporte;
   let e, demande;
-  e = ouvrir(async (u, o) => { demande = o.body; return new Response(JSON.stringify(jetonRecu(e))); });
+  e = ouvrir(async (u, o) => { if (/token$/.test(u)) demande = o.body; return new Response(JSON.stringify(jetonRecu(e))); });
   await e.reprendreCompte();
   assert.equal(demande.get('refresh_token'), 'durable');
   assert.match(bouton(e), /Connecté à/);
@@ -256,4 +256,70 @@ test('hors ligne, la vérification rend la main et ne touche à rien', async () 
   await e.surveillerLivres(true);
   assert.equal(e.elements['page-workspace'].inert, false);
   assert.equal(e.books[0], la);
+});
+
+/* Un Drive qui contient déjà deux livres, et un appareil neuf. */
+async function driveRempli() {
+  const d = fauxDrive(), a = chargerCloud(d);
+  a.exporte.books.push(livre(), { ...livre('second'), id: 'livre2', title: 'Autre' });
+  await envoyer(a); await envoyer(a, 'livre2');
+  return { d, a, neuf: chargerCloud(d) };
+}
+const titres = x => [...x.exporte.books.map(b => b.title)].sort();
+
+test('à la connexion, tous les livres du dossier arrivent, reliés et une seule fois', async () => {
+  const { d, neuf } = await driveRempli(), e = neuf.exporte;
+  await Promise.all([e.importerLivresEnLigne(), e.importerLivresEnLigne()]);
+  await e.importerLivresEnLigne();
+  assert.deepEqual(titres(neuf), ['Autre', 'Le Phare']);
+  assert.ok(e.books.every(b => b.stockage === 'cloud' && b.cloudStatut === 'ok' && b.cloud.fileId));
+  assert.match(e.elements['avis-cloud-texte'].textContent, /2 livres ajoutés/);
+  assert.equal(neuf.alertes.length, 0);
+  await e.synchroniserLivre('livre1', 'auto');
+  assert.equal(d.livres().length, 2, 'rien n’est renvoyé en double');
+});
+
+test('un livre créé ailleurs arrive dans un Clio déjà connecté, même vide', async () => {
+  const d = fauxDrive(), a = chargerCloud(d), b = chargerCloud(d);
+  b.exporte.retenirJeton(jetonRecu(b.exporte));
+  await b.exporte.surveillerLivres(false);
+  assert.equal(b.exporte.books.length, 0);
+  a.exporte.books.push(livre());
+  await envoyer(a);
+  await b.exporte.surveillerLivres(false);
+  assert.deepEqual(titres(b), ['Le Phare']);
+});
+
+test('un livre mis à la corbeille ne revient pas seul, mais revient sur demande', async () => {
+  const { d, neuf } = await driveRempli(), e = neuf.exporte;
+  await e.importerLivresEnLigne();
+  const i = e.books.findIndex(b => b.id === 'livre1');
+  e.retenirRetrait(e.books[i]); e.books.splice(i, 1);
+  const f = (await e.importerLivresEnLigne()).find(f => f.name === 'Le Phare.clio');
+  assert.deepEqual(titres(neuf), ['Autre']);
+  await e.ouvrirDepuisDrive(f);
+  assert.deepEqual(titres(neuf), ['Autre', 'Le Phare']);
+  assert.equal(d.livres().length, 2);
+});
+
+test('même livre déjà ici sans lien : identique, il est relié ; différent, les deux sont gardés', async () => {
+  const { neuf } = await driveRempli(), e = neuf.exporte;
+  e.books.push({ ...livre(), stockage: 'local' }, { ...livre('écrit ici'), id: 'livre2', title: 'Autre', stockage: 'local' });
+  await e.importerLivresEnLigne();
+  assert.equal(e.books.length, 3);
+  assert.equal(e.books[0].stockage, 'cloud');
+  assert.equal(e.books[0].title, 'Le Phare');
+  assert.deepEqual([...e.books.slice(1).map(b => bloc(b).text)].sort(), ['second', 'écrit ici']);
+  assert.equal(neuf.alertes.length, 1);
+});
+
+test('un livre remis « sur cet appareil » le reste, et un fichier illisible n’arrête pas les autres', async () => {
+  const { d, a, neuf } = await driveRempli();
+  a.exporte.books[0].stockage = 'local';
+  await a.exporte.importerLivresEnLigne();
+  assert.equal(a.exporte.books.length, 2);
+  assert.equal(a.exporte.books[0].stockage, 'local');
+  d.livres()[0].blob = new Blob(['abîmé']);
+  await neuf.exporte.importerLivresEnLigne();
+  assert.deepEqual(titres(neuf), ['Autre']);
 });
